@@ -403,7 +403,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/text_nibp_unit"
-                android:layout_marginLeft="18sp"
+                android:layout_marginLeft="4dp"
                 android:layout_marginTop="5sp"
                 android:layout_toRightOf="@+id/text_nibp_slash"
                 android:text="--"
@@ -605,5 +605,67 @@
             android:background="@color/color_black" />
     </LinearLayout>
 
-</RelativeLayout>
+    <!-- ================= 分工A：实时判读（辅助计算 + 状态分级）与报警持续提示 ================= -->
+    <LinearLayout
+        android:id="@+id/a_judgement_panel"
+        android:layout_width="300dp"
+        android:layout_height="wrap_content"
+        android:layout_alignParentLeft="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginLeft="196dp"
+        android:layout_marginBottom="22dp"
+        android:background="@drawable/bg_a_judgement_panel"
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingTop="9dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="10dp">
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
+            android:text="实时判读  ·  分工 A"
+            android:textColor="@color/a_panel_title"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/a_text_t1_grade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:text="T1  等待测量"
+            android:textColor="@color/a_grade_neutral"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/a_text_bp_grade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:text="血压  等待测量"
+            android:textColor="@color/a_grade_neutral"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/a_text_alarm_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:background="@drawable/bg_a_alarm_banner"
+            android:lineSpacingExtra="2dp"
+            android:paddingLeft="10dp"
+            android:paddingTop="7dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="7dp"
+            android:textColor="@color/a_alarm_banner_text"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</RelativeLayout>

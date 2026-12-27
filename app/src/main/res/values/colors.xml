@@ -30,4 +30,18 @@
     <color name="ui_success_bg">#E5F4EC</color>
     <color name="ui_on_navy">#FFFFFF</color>
     <color name="ui_disabled">#9FB0BC</color>
+
+    <!-- Round A: realtime observation grading (dark monitor panel, high contrast) -->
+    <color name="a_grade_normal">#45E08D</color>
+    <color name="a_grade_normal_bg">#163C2B</color>
+    <color name="a_grade_low">#5CC8FF</color>
+    <color name="a_grade_low_bg">#103448</color>
+    <color name="a_grade_high">#FFC857</color>
+    <color name="a_grade_high_bg">#44340F</color>
+    <color name="a_grade_critical">#FF7373</color>
+    <color name="a_grade_critical_bg">#4A1B20</color>
+    <color name="a_grade_neutral">#A9B8C4</color>
+    <color name="a_grade_neutral_bg">#1B2B36</color>
+    <color name="a_panel_title">#7CC8EA</color>
+    <color name="a_alarm_banner_text">#FFD9D4</color>
 </resources>
