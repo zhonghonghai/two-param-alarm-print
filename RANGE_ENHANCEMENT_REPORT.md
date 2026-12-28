@@ -1,5 +1,7 @@
 # 交互整合与区间增强交付说明
 
+> **分工 A 整改注（2026-12-28）**：以下为 r5 当时交付的历史记录。当前代码已由 A 的 `ModuleAAlarmRecorder` 接入 B 的 `AlarmRecorder` 落库、A 的 `AuxiliaryHealthStatsProvider` 接入单日/区间统计，并删除 `MockHealthStatsProvider`；实时判读/连续异常提醒只作运行期 UI/通知，不代替 alarm 表。当前状态与测试证据见 [A_INTEGRATION_REPORT.md](A_INTEGRATION_REPORT.md)。
+
 日期：2026-12-27
 
 工程：`D:\andorid projects\AS work\two-param-alarm-print-resubmit-r2-config-ui`

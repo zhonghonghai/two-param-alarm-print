@@ -1,8 +1,16 @@
-package com.leyutek.nibpmonitor.report;
+package com.leyutek.nibpmonitor.a.report;
 
+import com.leyutek.nibpmonitor.a.alarm.ModuleAAlarmRecorder;
+import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.config.ConfigDefaults;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.Measurement;
+import com.leyutek.nibpmonitor.data.WaveformSummary;
+import com.leyutek.nibpmonitor.report.DailyReportAssembler;
+import com.leyutek.nibpmonitor.report.DailyReportInput;
+import com.leyutek.nibpmonitor.report.HealthStats;
+import com.leyutek.nibpmonitor.report.ReportAssemblyResult;
+import com.leyutek.nibpmonitor.report.ReportData;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
 import org.junit.Test;
@@ -13,12 +21,14 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class MockHealthStatsProviderTest {
+/** A 的正式 HealthStatsProvider：单日/区间、有效样本和报警计数口径与 B 报告一致。 */
+public class AuxiliaryHealthStatsProviderTest {
     private static final long DAY = DateRanges.fromPickerDate(2026, 11, 27);
-    private final MockHealthStatsProvider provider = new MockHealthStatsProvider();
+    private final AuxiliaryHealthStatsProvider provider = new AuxiliaryHealthStatsProvider();
 
     @Test
     public void derivesCountsAveragesExtremesAndAlarmGroupings() {
@@ -115,6 +125,46 @@ public class MockHealthStatsProviderTest {
         assertEquals(1, stats.getSystolicGrade3Count());
     }
 
+    @Test
+    public void aEvaluatorOutputsAndTheDefaultReportPathShareOneReconciledSource() {
+        AppConfig config = ConfigDefaults.create();
+        Measurement abnormal = measurement(1L, DAY + 3600_000L, 35.5f, true, 38.0f, true,
+                185, 105, 132, 50, true);
+        Measurement normal = measurement(2L, DAY + 7200_000L, 36.6f, true, 36.5f, true,
+                120, 80, 93, 70, true);
+        List<Measurement> measurements = Arrays.asList(abnormal, normal);
+        List<AlarmRecord> alarms = new ModuleAAlarmRecorder().evaluate(abnormal, config);
+        assertEquals(5, alarms.size());
+
+        HealthStats direct = provider.getStats(DAY, measurements, alarms, config);
+        assertEquals(5, direct.getAbnormalEventCount());
+        assertEquals(1, direct.getAbnormalMeasurementCount());
+        assertEquals(2, direct.getTemperatureAbnormalCount());
+        assertEquals(1, direct.getSystolicGrade3Count());
+        assertEquals(1, direct.getDiastolicGrade2Count());
+        assertEquals(2, direct.getBloodPressureAbnormalCount());
+        assertEquals(1, direct.getPulseAbnormalCount());
+        assertEquals(4, direct.getTemperatureSampleCount());
+
+        DailyReportInput input = new DailyReportInput(DAY, measurements, alarms,
+                Collections.<WaveformSummary>emptyList(), config, 1_800_000_000_000L);
+        ReportAssemblyResult result = new DailyReportAssembler().assemble(input);
+        assertTrue(result.isSuccess());
+        ReportData report = result.getReport();
+        assertNotNull(report);
+        HealthStats reported = report.getStats();
+        assertEquals(direct.getMeasurementCount(), reported.getMeasurementCount());
+        assertEquals(direct.getValidBloodPressureCount(), reported.getValidBloodPressureCount());
+        assertEquals(direct.getAbnormalEventCount(), reported.getAbnormalEventCount());
+        assertEquals(direct.getAbnormalMeasurementCount(), reported.getAbnormalMeasurementCount());
+        assertEquals(direct.getTemperatureAbnormalCount(), reported.getTemperatureAbnormalCount());
+        assertEquals(direct.getBloodPressureAbnormalCount(), reported.getBloodPressureAbnormalCount());
+        assertEquals(direct.getPulseAbnormalCount(), reported.getPulseAbnormalCount());
+        assertEquals(direct.getSystolicGrade3Count(), reported.getSystolicGrade3Count());
+        assertEquals(direct.getAverageSystolic(), reported.getAverageSystolic(), 0.0001);
+        assertEquals(direct.getAverageTemperatureC(), reported.getAverageTemperatureC(), 0.0001);
+    }
+
     private static Measurement measurement(long id, long at, float t1, boolean l1,
                                           float t2, boolean l2, int sys, int dia,
                                           int map, int pulse, boolean hasNibp) {
@@ -126,6 +176,6 @@ public class MockHealthStatsProviderTest {
     private static AlarmRecord alarm(long measurementId, String type, long at) {
         return AlarmRecord.builder().measurementId(measurementId).patientId(null)
                 .alarmType(type).grade(0).paramValue(1).thresholdValue(1).unit("u")
-                .message("mock").alarmAt(at).acknowledged(false).build();
+                .message("data").alarmAt(at).acknowledged(false).build();
     }
 }

@@ -1,5 +1,6 @@
 package com.leyutek.nibpmonitor.report;
 
+import com.leyutek.nibpmonitor.a.report.AuxiliaryHealthStatsProvider;
 import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.Measurement;
@@ -28,7 +29,8 @@ public final class RangeReportAssembler {
     private final HealthEvaluator evaluator;
 
     public RangeReportAssembler() {
-        this(new MockHealthStatsProvider(), new HealthEvaluator());
+        // 分工 A 整改：单日/区间报告默认构造均使用 A 的正式统计提供方，不再有 Mock 兜底。
+        this(new AuxiliaryHealthStatsProvider(), new HealthEvaluator());
     }
 
     public RangeReportAssembler(HealthStatsProvider statsProvider, HealthEvaluator evaluator) {

@@ -20,6 +20,14 @@ public class ProParaBoardData extends PackUnpack{
     private boolean mTemp2Lead;
 
     /**
+     * 分工 A（新增只读序号，请 C 审）：体温数据包序号。每处理一帧新的体温解包数据加 1，
+     * 供实时观察/报警识别“新的测量事件”，避免把每 1 s 的缓存轮询重复当成新一次测量。
+     * 只增加只读序号，不改动原有解包值、导联判定或协议逻辑；proTempData 同步化保证
+     * 读取“序号 + T1/T2 + 导联”时不会跨帧拼接。
+     */
+    private volatile long mTempDataSequence;
+
+    /**
      * 血压参数 袖带压、收缩压、舒张压、平均圧和脉率
      */
     private int mNIBPCuffPres;
@@ -83,6 +91,15 @@ public class ProParaBoardData extends PackUnpack{
     public float getTemp2() {
         return (mTemp2);
     }
+
+    /**
+     * 分工 A：获取体温数据包序号（每收到一帧体温数据 +1）。
+     * 与 getTemp1/getTemp2/getTemp1Lead/getTemp2Lead 属于同一份体温数据模型。
+     */
+    public long getTempDataSequence() {
+        return mTempDataSequence;
+    }
+
     /**
      * @method 获取袖带压
      * @return 袖带压
@@ -142,7 +159,7 @@ public class ProParaBoardData extends PackUnpack{
      * @method 体温数据处理
      * @param unpacked 已解包的体温数据包
      */
-    private void proTempData(int[] unpacked) {
+    private synchronized void proTempData(int[] unpacked) {
         int data;
         data = unpacked[2];
 
@@ -169,6 +186,8 @@ public class ProParaBoardData extends PackUnpack{
         if (mTemp2 > TEMP_MAX) {
             mTemp2 = TEMP_MAX;
         }
+        // 分工 A：一帧新的体温解包数据完成，递增序号。
+        mTempDataSequence++;
     }
 
     /**

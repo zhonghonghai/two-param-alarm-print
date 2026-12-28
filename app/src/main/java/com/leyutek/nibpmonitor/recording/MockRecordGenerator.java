@@ -1,5 +1,6 @@
 package com.leyutek.nibpmonitor.recording;
 
+import com.leyutek.nibpmonitor.a.alarm.ModuleAAlarmRecorder;
 import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.Measurement;
@@ -35,7 +36,8 @@ public final class MockRecordGenerator {
      */
     public static List<MeasurementBundle> generate(long nowMillis, AppConfig config) {
         if (config == null) throw new IllegalArgumentException("config == null");
-        ThresholdAlarmRecorder alarmRecorder = new ThresholdAlarmRecorder();
+        // 分工 A：显式模拟数据与真实测量共用同一个正式分级/报警评估器。
+        ModuleAAlarmRecorder alarmRecorder = new ModuleAAlarmRecorder();
         List<MeasurementBundle> result = new ArrayList<MeasurementBundle>();
         long today = DateRanges.startOfDay(nowMillis);
         for (int dayIndex = 0; dayIndex < DAY_COUNT; dayIndex++) {

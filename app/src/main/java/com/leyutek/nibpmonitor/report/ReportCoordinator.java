@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.leyutek.nibpmonitor.a.report.AuxiliaryHealthStatsProvider;
 import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.data.HealthRepository;
@@ -84,7 +85,8 @@ public final class ReportCoordinator {
         this.configManager = ConfigManager.getInstance(app);
         this.dirs = AppDirs.from(app);
         this.logger = AppLogger.getInstance(app);
-        HealthStatsProvider statsProvider = new MockHealthStatsProvider();
+        // 分工 A 整改：报告统计唯一来源改为 A 的 AuxiliaryHealthStatsProvider（内部走 AuxiliaryCalculator.summarizeHealth）。
+        HealthStatsProvider statsProvider = new AuxiliaryHealthStatsProvider();
         HealthEvaluator evaluator = new HealthEvaluator();
         this.dailyAssembler = new DailyReportAssembler(statsProvider, evaluator);
         this.rangeAssembler = new RangeReportAssembler(statsProvider, evaluator);

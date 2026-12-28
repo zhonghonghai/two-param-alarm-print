@@ -1,5 +1,7 @@
 # 交付报告：数据存储与回顾模块 / 报告打印模块
 
+> **分工 A 整改注（2026-12-28）**：以下为 B 当时交付的历史记录。当前代码已用 A 的 `ModuleAAlarmRecorder` 替换占位报警评估器（`ThresholdAlarmRecorder` 仅保留委托兼容名），用 A 的 `AuxiliaryHealthStatsProvider` 替换 `MockHealthStatsProvider`（该类与测试已删除），并由 A 的实时判读接入 r5 的 `MainActivity`/配置/通知权限。当前状态、测试数字与待 C 确认事项见 [A_INTEGRATION_REPORT.md](A_INTEGRATION_REPORT.md)。
+
 > 注：后续已完成“交互整合与区间增强”。主界面独立报告入口已移除，历史页改为起止日期区间筛选，趋势与报告已区间化；当前有效说明以 [RANGE_ENHANCEMENT_REPORT.md](RANGE_ENHANCEMENT_REPORT.md) 为准，以下保留上一轮基础模块的实现与 DDL/字段参考。
 
 日期：2026-12-27

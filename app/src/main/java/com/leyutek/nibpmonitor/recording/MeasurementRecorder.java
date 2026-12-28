@@ -3,6 +3,7 @@ package com.leyutek.nibpmonitor.recording;
 import android.content.Context;
 import android.os.SystemClock;
 
+import com.leyutek.nibpmonitor.a.alarm.ModuleAAlarmRecorder;
 import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
@@ -36,7 +37,8 @@ public final class MeasurementRecorder {
         this.repository = HealthRepository.getInstance(app);
         this.configManager = ConfigManager.getInstance(app);
         this.logger = AppLogger.getInstance(app);
-        this.alarmRecorder = new ThresholdAlarmRecorder();
+        // 分工 A：正式分级评估器替换原占位 ThresholdAlarmRecorder；仍按 AlarmRecorder 契约返回结构化 AlarmRecord。
+        this.alarmRecorder = new ModuleAAlarmRecorder();
     }
 
     /** Package-private seam for swapping the alarm evaluator/module A. */

@@ -1,12 +1,16 @@
 package com.leyutek.nibpmonitor;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.support.v4.content.ContextCompat;
 import android.util.Log;
@@ -15,13 +19,36 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.leyutek.nibpmonitor.a.alarm.AlarmCategory;
+import com.leyutek.nibpmonitor.a.alarm.AlarmRuleEngine;
+import com.leyutek.nibpmonitor.a.alarm.RealtimeAlert;
+import com.leyutek.nibpmonitor.a.calc.AuxiliaryCalculator;
+import com.leyutek.nibpmonitor.a.calc.DerivedMetrics;
+import com.leyutek.nibpmonitor.a.calc.GradeLevel;
+import com.leyutek.nibpmonitor.a.calc.GradeResult;
+import com.leyutek.nibpmonitor.a.calc.MapValue;
+import com.leyutek.nibpmonitor.a.model.NibpReading;
+import com.leyutek.nibpmonitor.a.model.TemperatureReading;
+import com.leyutek.nibpmonitor.a.platform.AlarmNotificationPublisher;
+import com.leyutek.nibpmonitor.a.platform.AlarmSoundPlayer;
+import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.config.ConfigActivity;
+import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.history.HistoryListActivity;
 import com.leyutek.nibpmonitor.recording.MeasurementRecorder;
 import com.leyutek.nibpmonitor.recording.MeasurementSnapshot;
+import com.leyutek.nibpmonitor.resource.AppLogger;
+import com.leyutek.nibpmonitor.resource.PermissionHelper;
+import com.leyutek.nibpmonitor.resource.PermissionKind;
 import com.leyutek.nibpmonitor.tool.PackUnpack;
+import com.leyutek.nibpmonitor.tool.ProParaBoardData;
 
+import java.util.ArrayDeque;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -40,10 +67,12 @@ public class MainActivity extends Activity {
     public static final int MESSAGE_TOAST_LOST = 3;
     private static final int REQUEST_CONNECT_DEVICE_SECURE = 1;
     private static final int REQUEST_ENABLE_BT = 2;
+    /** 分工 A：统一经 C 的 PermissionHelper 申请通知权限时使用的请求码。 */
+    private static final int REQUEST_NOTIFICATION_PERMISSION = 5201;
 
     private static final String TAG = "MainActivity";
+    private static final String TAG_ALARM = "A-Alarm";
     private static final boolean D = true;
-    private static final int MAX_TEMP_DATA = 50;
 
     private Button mStartBluetoothButton;
     private Button mStartButton;
@@ -51,6 +80,54 @@ public class MainActivity extends Activity {
     private Button mConfigButton;
     private Button mHistoryButton;
     private MeasurementRecorder mMeasurementRecorder;
+
+    // 分工 A：实时判读面板（T1/T2 体温、整体血压、脉率）与持续报警条。
+    private TextView mT1GradeTextView;
+    private TextView mT2GradeTextView;
+    private TextView mBpGradeTextView;
+    private TextView mPrGradeTextView;
+    private TextView mAlarmBannerTextView;
+
+    /**
+     * 分工 A：阈值只来自 C 的 ConfigManager 不可变快照；不在 A 保存默认值。
+     * 每次新测量、配置切换或返回本页时比较快照，变化后重置连续计数/复测计时。
+     */
+    private AppConfig mAppConfig;
+    private AlarmRuleEngine mAlarmEngine;
+    /** 分工 A：用户提供的本地 MP3 报警提示音；活动报警期间循环，全部解除/销毁时停止。 */
+    private AlarmSoundPlayer mAlarmSoundPlayer;
+    private AppLogger mAppLogger;
+
+    /** 分工 A：主线程复测提醒计时和应用内报警弹窗队列（瞬时提醒，不写 alarm 表）。 */
+    private final Handler mReminderHandler = new Handler(Looper.getMainLooper());
+    private final ArrayDeque<RealtimeAlert> mAlarmDialogQueue = new ArrayDeque<RealtimeAlert>();
+    private final EnumMap<AlarmCategory, String> mAlarmMessages =
+            new EnumMap<AlarmCategory, String>(AlarmCategory.class);
+    private AlertDialog mActiveAlarmDialog;
+    private boolean mIsResumed = false;
+    private boolean mNotificationFallbackToastShown = false;
+
+    /** 最近一次读到的有效格式输入，仅用于配置变化后按新快照重算显示。 */
+    private boolean mHasTemperatureReading = false;
+    private TemperatureReading mLastTemperatureReading;
+    private boolean mHasNibpReading = false;
+    private NibpReading mLastNibpReading;
+
+    /** 体温帧序号：只有解析器收到新帧（序号变化）才计为一次新事件。 */
+    private long mTempSequence;
+    /** 解析器序号从 0 起，0 表示尚未收到体温帧；不要把它误当成一次空读数报警事件。 */
+    private long mLastProcessedTempSequence = 0L;
+    /** 保护“序号 + T1/T2 + 导联”快照，避免每秒轮询跨帧拼接。 */
+    private final Object mTemperatureSnapshotLock = new Object();
+
+    private final Runnable mReminderTicker = new Runnable() {
+        @Override
+        public void run() {
+            long now = System.currentTimeMillis();
+            dispatchAlerts(mAlarmEngine.pollDue(now));
+            scheduleNextReminder();
+        }
+    };
 
     private TextView mT1ValTextView;
     private TextView mT2ValTextView;
@@ -208,6 +285,11 @@ public class MainActivity extends Activity {
         mNIBPDiaPresText = findViewById(R.id.text_dia);
         mNIBPCPText = findViewById( R.id.text_cp);
         mNIBPPRText = findViewById(R.id.text_nibp_pr);
+        mT1GradeTextView = findViewById(R.id.a_text_t1_grade);
+        mT2GradeTextView = findViewById(R.id.a_text_t2_grade);
+        mBpGradeTextView = findViewById(R.id.a_text_bp_grade);
+        mPrGradeTextView = findViewById(R.id.a_text_pr_grade);
+        mAlarmBannerTextView = findViewById(R.id.a_text_alarm_banner);
 
         sContext = getApplicationContext();
 
@@ -238,6 +320,15 @@ public class MainActivity extends Activity {
                 }
             }
         });
+
+        // 分工 A：实时判读只用 B/C 的正式配置、日志与通知权限入口。
+        mAppLogger = AppLogger.getInstance(getApplicationContext());
+        mAppConfig = ConfigManager.getInstance(getApplicationContext()).getConfig();
+        mAlarmEngine = new AlarmRuleEngine(mAppConfig);
+        mAlarmSoundPlayer = new AlarmSoundPlayer(getApplicationContext());
+        AlarmNotificationPublisher.ensureChannel(getApplicationContext());
+        prepareRealtimeJudgementUi();
+        requestNotificationPermissionThroughHelper();
 
         initNIBPCmd(); //初始化启动停止测量血压命令包
         //开启蓝牙按键的监听函数
@@ -305,6 +396,7 @@ public class MainActivity extends Activity {
                 mNIBPSysPresText.setText("--");
                 mNIBPMapPresText.setText("--");
                 mNIBPDiaPresText.setText("--");
+                clearNibpGradeForNewMeasurement();
 
                 //标志位为开始测量
                 if(!mNIBPStartMeas) {
@@ -351,34 +443,19 @@ public class MainActivity extends Activity {
                 super.handleMessage(msg);
                 switch (msg.what) {
                     case 1:
-                        if (mTemp1Lead) {
-                            mT1LeadTextView.setText(R.string.temp_lead1_on);
-                            mT1LeadTextView.setTextColor(ContextCompat.getColor(MainActivity.this,R.color.color_white));
-
-                            if (mTemp1Data < MAX_TEMP_DATA) {
-                                mT1ValTextView.setText(String.valueOf(mTemp1Data));
-                            } else {
-                                mT1ValTextView.setText("--");
+                        // 分工 A：只有解析器收到新体温帧（序号变化）才进入实时判读/连续异常计数；
+                        // B 的 session 体温采样在 1 s 轮询里独立执行，不在此处替代或删除。
+                        TemperatureReading temperatureReading = null;
+                        synchronized (mTemperatureSnapshotLock) {
+                            if (mTempSequence != mLastProcessedTempSequence) {
+                                mLastProcessedTempSequence = mTempSequence;
+                                temperatureReading = new TemperatureReading(
+                                        null, System.currentTimeMillis(),
+                                        mTemp1Data, mTemp2Data, mTemp1Lead, mTemp2Lead);
                             }
-                        } else {
-                            mT1LeadTextView.setText(R.string.temp_lead1_off);
-                            mT1LeadTextView.setTextColor(ContextCompat.getColor(MainActivity.this,R.color.color_red));
-                            mT1ValTextView.setText("--");
                         }
-
-                        if (mTemp2Lead) {
-                            mT2LeadTextView.setText(R.string.temp_lead2_on);
-                            mT2LeadTextView.setTextColor(ContextCompat.getColor(MainActivity.this,R.color.color_white));
-
-                            if (mTemp2Data < MAX_TEMP_DATA) {
-                                mT2ValTextView.setText(String.valueOf(mTemp2Data));
-                            } else {
-                                mT2ValTextView.setText("--");
-                            }
-                        } else {
-                            mT2LeadTextView.setText(R.string.temp_lead2_off);
-                            mT2ValTextView.setText("--");
-                            mT2LeadTextView.setTextColor(ContextCompat.getColor(MainActivity.this,R.color.color_red));
+                        if (temperatureReading != null) {
+                            handleNewTemperatureReading(temperatureReading);
                         }
                         break;
                     //处理血压数据
@@ -397,6 +474,11 @@ public class MainActivity extends Activity {
                             mChatService.proParaBoardData.setIsNIBPEnd(false);
                             mNIBPStartMeas = false;
                             mNIBPEndSts = false;
+                            // 分工 A：完整 NIBP 结果同时进入实时判读/连续异常/复测提醒。
+                            handleNewNibpReading(new NibpReading(
+                                    null, System.currentTimeMillis(),
+                                    mNIBPSysPres, mNIBPDiaPres, mNIBPMapPres,
+                                    mNIBPPulseRate, true));
                         }
                         break;
                     default:
@@ -414,23 +496,429 @@ public class MainActivity extends Activity {
                 // original live-display "start" flag is off.
                 boolean recording = mMeasurementRecorder.isSessionActive();
                 if ((mMonitorRun || recording) && mChatService != null) {
-                    float temp1 = mChatService.proParaBoardData.getTemp1();
-                    float temp2 = mChatService.proParaBoardData.getTemp2();
-                    boolean temp1Lead = mChatService.proParaBoardData.getTemp1Lead();
-                    boolean temp2Lead = mChatService.proParaBoardData.getTemp2Lead();
+                    ProParaBoardData data = mChatService.proParaBoardData;
+                    float temp1;
+                    float temp2;
+                    boolean temp1Lead;
+                    boolean temp2Lead;
+                    long sequence;
+                    // 分工 A（待 C 审）：只读序号与解析器的 synchronized(proTempData) 共用锁，
+                    // 读出同一帧的序号/T1/T2/导联；不改解包值、公式或协议。
+                    synchronized (data) {
+                        temp1 = data.getTemp1();
+                        temp2 = data.getTemp2();
+                        temp1Lead = data.getTemp1Lead();
+                        temp2Lead = data.getTemp2Lead();
+                        sequence = data.getTempDataSequence();
+                    }
+                    // B 的旁路采集先保存同一份读数；mMonitorRun=false 的 NIBP-only 会话也必须采集。
                     if (recording) {
                         mMeasurementRecorder.recordTemperatures(temp1, temp1Lead, temp2, temp2Lead);
                     }
-                    if (mMonitorRun) {
+                    synchronized (mTemperatureSnapshotLock) {
+                        mTempSequence = sequence;
                         mTemp1Data = temp1;
                         mTemp2Data = temp2;
                         mTemp1Lead = temp1Lead;
                         mTemp2Lead = temp2Lead;
+                    }
+                    // A 判读与 B 会话采样并存：会话进行中即使未点“开始监测”，也把新帧交给判读引擎。
+                    if (mMonitorRun || recording) {
                         mMonitorHandler.sendEmptyMessage(1);
                     }
                 }
             }
         }, 0, 1000, TimeUnit.MILLISECONDS);
+    }
+
+    // =====================================================================
+    // 分工 A：实时观察判读、连续异常提醒与复测提示
+    // =====================================================================
+
+    private void prepareRealtimeJudgementUi() {
+        applyGradePill(mT1GradeTextView, getString(R.string.a_t1_waiting), null);
+        applyGradePill(mT2GradeTextView, getString(R.string.a_t2_waiting), null);
+        applyGradePill(mBpGradeTextView, getString(R.string.a_bp_waiting), null);
+        applyGradePill(mPrGradeTextView, getString(R.string.a_pr_waiting), null);
+        mAlarmBannerTextView.setVisibility(View.GONE);
+    }
+
+    /**
+     * 通知权限统一走 C 的 PermissionHelper；targetSdk28 在 API33+ 真机上可能不弹框并保持
+     * 未授权，因此发送通知前仍用 isGranted 判断，并保留应用内弹窗与 Toast 降级提示。
+     */
+    private void requestNotificationPermissionThroughHelper() {
+        if (PermissionHelper.isGranted(this, PermissionKind.NOTIFICATION)) {
+            return;
+        }
+        boolean requested = PermissionHelper.request(
+                this, PermissionKind.NOTIFICATION, REQUEST_NOTIFICATION_PERMISSION);
+        mAppLogger.info(TAG_ALARM, "通知权限未授予，经 PermissionHelper 发起申请: requested=" + requested);
+    }
+
+    /** 一条新的有效体温包：T1/T2 分别判读，最多同时产生两条瞬时提醒。 */
+    public void handleNewTemperatureReading(TemperatureReading reading) {
+        refreshConfigIfChanged();
+        mLastTemperatureReading = reading;
+        mHasTemperatureReading = true;
+        renderTemperature(reading);
+        List<RealtimeAlert> alerts = mAlarmEngine.onTemperatureReading(reading);
+        if (!mAlarmEngine.isAlarmActive(AlarmCategory.TEMPERATURE_T1)) {
+            mAlarmMessages.remove(AlarmCategory.TEMPERATURE_T1);
+        }
+        if (!mAlarmEngine.isAlarmActive(AlarmCategory.TEMPERATURE_T2)) {
+            mAlarmMessages.remove(AlarmCategory.TEMPERATURE_T2);
+        }
+        dispatchAlerts(alerts);
+        stopAlarmSoundWhenAllClear();
+        refreshAlarmBanner();
+        scheduleNextReminder();
+    }
+
+    /** 一次测量结束的完整 NIBP 结果：血压与脉率独立判读/计数。 */
+    public void handleNewNibpReading(NibpReading reading) {
+        refreshConfigIfChanged();
+        mLastNibpReading = reading;
+        mHasNibpReading = true;
+        renderBloodPressure(reading);
+        List<RealtimeAlert> alerts = mAlarmEngine.onBloodPressureReading(reading);
+        if (!mAlarmEngine.isAlarmActive(AlarmCategory.BLOOD_PRESSURE)) {
+            mAlarmMessages.remove(AlarmCategory.BLOOD_PRESSURE);
+        }
+        if (!mAlarmEngine.isAlarmActive(AlarmCategory.PULSE)) {
+            mAlarmMessages.remove(AlarmCategory.PULSE);
+        }
+        dispatchAlerts(alerts);
+        stopAlarmSoundWhenAllClear();
+        refreshAlarmBanner();
+        scheduleNextReminder();
+    }
+
+    /**
+     * A 不保存阈值默认值，每次判定/回到页面都向 C 的 ConfigManager 取最新快照。
+     * 快照变化时重置报警引擎的连续计数/复测计时，并用新阈值重算已显示结论。
+     */
+    private void refreshConfigIfChanged() {
+        if (mAlarmEngine == null) {
+            return;
+        }
+        AppConfig latest = ConfigManager.getInstance(getApplicationContext()).getConfig();
+        if (latest.equals(mAppConfig)) {
+            return;
+        }
+        mAppConfig = latest;
+        mAlarmEngine.updateConfig(latest);
+        if (mAlarmSoundPlayer != null) {
+            mAlarmSoundPlayer.release();
+        }
+        mAlarmMessages.clear();
+        refreshAlarmBanner();
+        if (mHasTemperatureReading) {
+            renderTemperature(mLastTemperatureReading);
+        }
+        if (mHasNibpReading) {
+            renderBloodPressure(mLastNibpReading);
+        }
+        mAppLogger.info(TAG_ALARM, "检测到 C 配置快照变化，报警计数/复测计时已重置：N="
+                + latest.getConsecutiveAbnormalCount()
+                + "，复测间隔=" + latest.getRetestIntervalMinutes() + " 分钟");
+    }
+
+    /** T1/T2 双通道分别着色/结论；有效性口径与 B 统计、A 落库评估器一致。 */
+    private void renderTemperature(TemperatureReading reading) {
+        if (reading == null || mAppConfig == null) {
+            return;
+        }
+        boolean t1Valid = reading.t1LeadConnected
+                && AuxiliaryCalculator.isValidTemperature(reading.t1Celsius);
+        if (t1Valid) {
+            GradeResult grade = AuxiliaryCalculator.gradeTemperature(reading.t1Celsius, mAppConfig);
+            mT1LeadTextView.setText(R.string.temp_lead1_on);
+            mT1LeadTextView.setTextColor(color(R.color.color_white));
+            mT1ValTextView.setText(formatTemperature(reading.t1Celsius));
+            mT1ValTextView.setTextColor(colorFor(grade.level));
+            applyGradePill(mT1GradeTextView, getString(R.string.a_format_t1, grade.label), grade.level);
+        } else {
+            mT1LeadTextView.setText(reading.t1LeadConnected
+                    ? getString(R.string.a_t1_invalid) : getString(R.string.temp_lead1_off));
+            mT1LeadTextView.setTextColor(color(R.color.color_red));
+            mT1ValTextView.setText("--");
+            mT1ValTextView.setTextColor(color(R.color.a_grade_neutral));
+            applyGradePill(mT1GradeTextView,
+                    getString(R.string.a_format_t1, getString(R.string.a_no_valid_reading)), null);
+        }
+
+        boolean t2Valid = reading.t2LeadConnected
+                && AuxiliaryCalculator.isValidTemperature(reading.t2Celsius);
+        if (t2Valid) {
+            GradeResult grade = AuxiliaryCalculator.gradeTemperature(reading.t2Celsius, mAppConfig);
+            mT2LeadTextView.setText(R.string.temp_lead2_on);
+            mT2LeadTextView.setTextColor(color(R.color.color_white));
+            mT2ValTextView.setText(formatTemperature(reading.t2Celsius));
+            mT2ValTextView.setTextColor(colorFor(grade.level));
+            applyGradePill(mT2GradeTextView, getString(R.string.a_format_t2, grade.label), grade.level);
+        } else {
+            mT2LeadTextView.setText(reading.t2LeadConnected
+                    ? getString(R.string.a_t2_invalid) : getString(R.string.temp_lead2_off));
+            mT2LeadTextView.setTextColor(color(R.color.color_red));
+            mT2ValTextView.setText("--");
+            mT2ValTextView.setTextColor(color(R.color.a_grade_neutral));
+            applyGradePill(mT2GradeTextView,
+                    getString(R.string.a_format_t2, getString(R.string.a_no_valid_reading)), null);
+        }
+    }
+
+    /**
+     * 成套 NIBP 结果：MAP 优先设备值，缺失时回退公式估算；血压与脉率分别着色/结论。
+     */
+    private void renderBloodPressure(NibpReading reading) {
+        if (reading == null || mAppConfig == null) {
+            return;
+        }
+        Optional<DerivedMetrics> derived = AuxiliaryCalculator.deriveBloodPressureMetrics(
+                reading.systolicMmHg, reading.diastolicMmHg);
+        if (!reading.complete || !derived.isPresent()) {
+            mNIBPSysPresText.setText("--");
+            mNIBPDiaPresText.setText("--");
+            mNIBPMapPresText.setText("--");
+            mNIBPPRText.setText("--");
+            mNIBPSysPresText.setTextColor(color(R.color.color_purple));
+            mNIBPDiaPresText.setTextColor(color(R.color.color_purple));
+            mNIBPMapPresText.setTextColor(color(R.color.color_purple));
+            mNIBPPRText.setTextColor(color(R.color.color_purple));
+            applyGradePill(mBpGradeTextView,
+                    getString(R.string.a_format_bp, getString(R.string.a_no_valid_reading)), null);
+            applyGradePill(mPrGradeTextView,
+                    getString(R.string.a_format_pr, getString(R.string.a_no_valid_reading)), null);
+            return;
+        }
+
+        GradeResult bpGrade = AuxiliaryCalculator.gradeBloodPressure(
+                reading.systolicMmHg, reading.diastolicMmHg, mAppConfig);
+        MapValue selectedMap = AuxiliaryCalculator.selectMap(
+                reading.deviceMapMmHg, derived.get().meanArterialPressureEstimateMmHg);
+        int bpColor = colorFor(bpGrade.level);
+        mNIBPSysPresText.setText(String.valueOf(reading.systolicMmHg));
+        mNIBPDiaPresText.setText(String.valueOf(reading.diastolicMmHg));
+        mNIBPMapPresText.setText(String.valueOf(selectedMap.valueMmHg));
+        mNIBPSysPresText.setTextColor(bpColor);
+        mNIBPDiaPresText.setTextColor(bpColor);
+        mNIBPMapPresText.setTextColor(bpColor);
+        applyGradePill(mBpGradeTextView, getString(R.string.a_format_bp, bpGrade.label), bpGrade.level);
+
+        if (AuxiliaryCalculator.isValidPulse(reading.pulseRateBpm)) {
+            GradeResult pulseGrade = AuxiliaryCalculator.gradePulse(reading.pulseRateBpm, mAppConfig);
+            mNIBPPRText.setText(String.valueOf(reading.pulseRateBpm));
+            mNIBPPRText.setTextColor(colorFor(pulseGrade.level));
+            applyGradePill(mPrGradeTextView,
+                    getString(R.string.a_format_pr, pulseGrade.label), pulseGrade.level);
+        } else {
+            mNIBPPRText.setText("--");
+            mNIBPPRText.setTextColor(color(R.color.color_purple));
+            applyGradePill(mPrGradeTextView,
+                    getString(R.string.a_format_pr, getString(R.string.a_no_valid_reading)), null);
+        }
+    }
+
+    /** 启动一轮新的血压显示时清空上一轮判读色标与缓存；不结束尚在持续的报警周期。 */
+    private void clearNibpGradeForNewMeasurement() {
+        mHasNibpReading = false;
+        mLastNibpReading = null;
+        mNIBPSysPresText.setTextColor(color(R.color.color_purple));
+        mNIBPDiaPresText.setTextColor(color(R.color.color_purple));
+        mNIBPMapPresText.setTextColor(color(R.color.color_purple));
+        mNIBPPRText.setTextColor(color(R.color.color_purple));
+        applyGradePill(mBpGradeTextView, getString(R.string.a_bp_measuring), null);
+        applyGradePill(mPrGradeTextView, getString(R.string.a_pr_measuring), null);
+    }
+
+    private int color(int colorResId) {
+        return ContextCompat.getColor(MainActivity.this, colorResId);
+    }
+
+    private int colorFor(GradeLevel level) {
+        if (level == null) {
+            return color(R.color.a_grade_neutral);
+        }
+        switch (level) {
+            case NORMAL:
+                return color(R.color.a_grade_normal);
+            case LOW:
+                return color(R.color.a_grade_low);
+            case HIGH:
+                return color(R.color.a_grade_high);
+            case CRITICAL:
+            default:
+                return color(R.color.a_grade_critical);
+        }
+    }
+
+    private int backgroundFor(GradeLevel level) {
+        if (level == null) {
+            return color(R.color.a_grade_neutral_bg);
+        }
+        switch (level) {
+            case NORMAL:
+                return color(R.color.a_grade_normal_bg);
+            case LOW:
+                return color(R.color.a_grade_low_bg);
+            case HIGH:
+                return color(R.color.a_grade_high_bg);
+            case CRITICAL:
+            default:
+                return color(R.color.a_grade_critical_bg);
+        }
+    }
+
+    /** 只做“等级语义 → 样式”映射；阈值/结论全部来自 AuxiliaryCalculator.GradeResult。 */
+    private void applyGradePill(TextView view, String text, GradeLevel level) {
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(dp(7));
+        background.setColor(backgroundFor(level));
+        view.setBackground(background);
+        view.setText(text);
+        view.setTextColor(colorFor(level));
+        view.setPadding(dp(8), dp(2), dp(8), dp(3));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private static String formatTemperature(double celsius) {
+        return String.format(Locale.ROOT, "%.1f", celsius);
+    }
+
+    // ---------------------------------------------------------------------
+    // 瞬时提醒消费：应用内弹窗 + 状态栏通知 + 本地提示音（不充当报警入库）
+    // ---------------------------------------------------------------------
+
+    /**
+     * 实时引擎产生的只是运行期提醒；结构化异常行由 ModuleAAlarmRecorder 输出、
+     * 在 MeasurementRecorder.finishSession → HealthRepository.insertSession 的事务里
+     * 关联 measurementId 后写入 alarm 表，这里不再调用任何内存仓库冒充入库。
+     */
+    private void dispatchAlerts(List<RealtimeAlert> alerts) {
+        if (alerts == null || alerts.isEmpty()) {
+            return;
+        }
+        // 同一批（例如 T1/T2 同时触发，或多个类别同时到复测点）只播一次提示音；
+        // 音频失败由 AlarmSoundPlayer 记录并降级，不阻断下面的弹窗/通知/入库旁路线。
+        if (mAlarmSoundPlayer != null) {
+            mAlarmSoundPlayer.play();
+        }
+        for (RealtimeAlert alert : alerts) {
+            mAppLogger.info(TAG_ALARM, "实时提醒: " + alert);
+            mAlarmMessages.put(alert.category, "【" + alert.title + "】" + alert.message);
+
+            try {
+                boolean posted = AlarmNotificationPublisher.publish(getApplicationContext(), alert);
+                if (!posted) {
+                    mAppLogger.warn(TAG_ALARM, "状态栏通知未发送（未授权或服务不可用），仅保留应用内提示");
+                    if (mIsResumed) {
+                        showNotificationFallbackHintOnce();
+                    }
+                }
+            } catch (RuntimeException e) {
+                mAppLogger.error(TAG_ALARM, "状态栏通知发送异常", e);
+            }
+
+            if (mIsResumed) {
+                enqueueAlarmDialog(alert);
+            }
+            refreshAlarmBanner();
+        }
+    }
+
+    private void showNotificationFallbackHintOnce() {
+        if (mNotificationFallbackToastShown) {
+            return;
+        }
+        mNotificationFallbackToastShown = true;
+        Toast.makeText(this,
+                "通知权限未开启：报警仍会应用内弹窗，状态栏通知需到系统设置开启。",
+                Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * 报警提示音随“活动报警”存在：有效正常读数解除最后一个类别、或配置重置清空计数后
+     * 停止循环；仍有其他类别异常时保持循环（复测提醒会由 dispatchAlerts 从头重播）。
+     */
+    private void stopAlarmSoundWhenAllClear() {
+        if (mAlarmEngine != null && !mAlarmEngine.hasActiveAlarm() && mAlarmSoundPlayer != null) {
+            mAlarmSoundPlayer.release();
+        }
+    }
+
+    /** 按 T1、T2、血压、脉搏顺序显示当前仍在持续的报警/复测提醒；有效正常读数自动解除。 */
+    private void refreshAlarmBanner() {
+        if (mAlarmBannerTextView == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (AlarmCategory category : AlarmCategory.values()) {
+            String message = mAlarmMessages.get(category);
+            if (message == null) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append("\n\n");
+            }
+            sb.append(message);
+        }
+        if (sb.length() == 0) {
+            mAlarmBannerTextView.setVisibility(View.GONE);
+        } else {
+            mAlarmBannerTextView.setText(sb.toString());
+            mAlarmBannerTextView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void enqueueAlarmDialog(RealtimeAlert alert) {
+        mAlarmDialogQueue.addLast(alert);
+        showNextAlarmDialogIfPossible();
+    }
+
+    private void showNextAlarmDialogIfPossible() {
+        if (!mIsResumed || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (mActiveAlarmDialog != null && mActiveAlarmDialog.isShowing()) {
+            return;
+        }
+        if (mAlarmDialogQueue.isEmpty()) {
+            return;
+        }
+        RealtimeAlert alert = mAlarmDialogQueue.removeFirst();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(alert.title)
+                .setMessage(alert.message)
+                .setPositiveButton("关闭", null)
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface dialogInterface) {
+                        mActiveAlarmDialog = null;
+                        showNextAlarmDialogIfPossible();
+                    }
+                })
+                .create();
+        mActiveAlarmDialog = dialog;
+        dialog.show();
+    }
+
+    /** 主线程 Handler 计时；时间口径（AppConfig 分钟 → ms）仍在纯 Java AlarmRuleEngine。 */
+    private void scheduleNextReminder() {
+        mReminderHandler.removeCallbacks(mReminderTicker);
+        if (mAlarmEngine == null) {
+            return;
+        }
+        long due = mAlarmEngine.earliestReminderDueMs();
+        if (due == AlarmRuleEngine.NO_REMINDER) {
+            return;
+        }
+        long delay = Math.max(0L, due - System.currentTimeMillis());
+        mReminderHandler.postDelayed(mReminderTicker, delay);
     }
 
     /**
@@ -498,10 +986,57 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * 回到实时页（例如从 C 的「阈值与规则」页返回）重新读取 ConfigManager 快照，
+     * 让显示结论按最新阈值重算；从系统设置授权返回时 PermissionHelper 也读到新状态。
+     */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mIsResumed = true;
+        refreshConfigIfChanged();
+        showNextAlarmDialogIfPossible();
+    }
+
+    @Override
+    protected void onPause() {
+        mIsResumed = false;
+        super.onPause();
+    }
+
+    /**
+     * 通知权限回调：不直接解析 grantResults，回调后仍用 C 的 PermissionHelper.isGranted
+     * 判断；targetSdk28 在 API33+ 真机可能保持未授权，因此保留降级提示。
+     */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_NOTIFICATION_PERMISSION) {
+            return;
+        }
+        if (PermissionHelper.isGranted(this, PermissionKind.NOTIFICATION)) {
+            mNotificationFallbackToastShown = false;
+            mAppLogger.info(TAG_ALARM, "通知权限已授权，状态栏报警通知可用");
+        } else {
+            mAppLogger.warn(TAG_ALARM, "通知权限未授予：状态栏通知降级为仅应用内弹窗与实时页提示");
+            showNotificationFallbackHintOnce();
+        }
+    }
+
+    /**
      * @method Activity销毁执行函数
      */
     @Override
     public void onDestroy() {
+        mIsResumed = false;
+        mReminderHandler.removeCallbacks(mReminderTicker);
+        if (mAlarmSoundPlayer != null) {
+            mAlarmSoundPlayer.release();
+        }
+        mAlarmDialogQueue.clear();
+        if (mActiveAlarmDialog != null && mActiveAlarmDialog.isShowing()) {
+            mActiveAlarmDialog.dismiss();
+        }
+        mActiveAlarmDialog = null;
         super.onDestroy();
         mMonitorHandler.removeCallbacksAndMessages(null);
         mHandler.removeCallbacksAndMessages(null);

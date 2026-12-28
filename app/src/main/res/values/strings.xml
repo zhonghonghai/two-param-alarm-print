@@ -110,4 +110,18 @@
     <string name="history_simulated_banner">模拟演示数据 · 不是真实测量 · 不构成医疗建议</string>
     <string name="history_simulated_badge">模拟数据 · 非真实测量</string>
     <string name="history_simulated_overview">共 %1$d 条（含模拟） · 报警 %2$d 次</string>
+    <string name="a_panel_title">实时判读</string>
+    <string name="a_t1_waiting">T1  等待测量</string>
+    <string name="a_t2_waiting">T2  等待测量</string>
+    <string name="a_bp_waiting">血压  等待测量</string>
+    <string name="a_pr_waiting">脉搏  等待测量</string>
+    <string name="a_format_t1">T1  %1$s</string>
+    <string name="a_format_t2">T2  %1$s</string>
+    <string name="a_format_bp">血压  %1$s</string>
+    <string name="a_format_pr">脉搏  %1$s</string>
+    <string name="a_no_valid_reading">无有效读数</string>
+    <string name="a_bp_measuring">血压  测量中…</string>
+    <string name="a_pr_measuring">脉搏  测量中…</string>
+    <string name="a_t1_invalid">T1无效</string>
+    <string name="a_t2_invalid">T2无效</string>
 </resources>
