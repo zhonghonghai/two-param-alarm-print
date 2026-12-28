@@ -98,6 +98,20 @@ public class ReportFileStoreTest {
         assertEquals(0, ReportFileStore.deleteOldPreviews(dir, maxAge, now));
     }
 
+    @Test
+    public void rangeBaseUsesBothInclusiveDatesWhileSingleDayKeepsLegacyName() {
+        Calendar at = Calendar.getInstance();
+        at.clear();
+        at.set(2026, Calendar.NOVEMBER, 27, 15, 4, 5);
+        long now = at.getTimeInMillis();
+        long start = DateRanges.fromPickerDate(2026, Calendar.NOVEMBER, 24);
+        long end = DateRanges.fromPickerDate(2026, Calendar.NOVEMBER, 27);
+        assertEquals("report_2026-11-24_to_2026-11-27_150405",
+                ReportFileNames.finalRangeBase(start, end, now));
+        assertEquals("report_2026-11-24_150405",
+                ReportFileNames.finalRangeBase(start, start, now));
+    }
+
     private static void write(File file, String content) throws Exception {
         FileOutputStream out = new FileOutputStream(file);
         try {

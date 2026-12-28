@@ -23,17 +23,18 @@
             android:minHeight="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="@string/common_back"
+            android:text="‹  返回"
             android:textAllCaps="false"
             android:textColor="@color/ui_on_navy"
             android:textSize="16sp" />
 
         <TextView
+            android:id="@+id/tv_trend_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/trend_title"
+            android:text="日维度趋势"
             android:textColor="@color/ui_on_navy"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -41,7 +42,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/trend_subtitle"
+            android:text="双通道体温 · 血压 · 脉率"
             android:textColor="@color/ui_success_bg"
             android:textSize="14sp" />
     </LinearLayout>
@@ -60,6 +61,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
             android:textColor="@color/ui_navy"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -74,7 +77,8 @@
             android:minWidth="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="@string/trend_prev_day"
+            android:singleLine="true"
+            android:text="‹ 前一天"
             android:textAllCaps="false"
             android:textColor="@color/ui_primary"
             android:textSize="14sp" />
@@ -89,7 +93,8 @@
             android:minWidth="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="@string/trend_next_day"
+            android:singleLine="true"
+            android:text="后一天 ›"
             android:textAllCaps="false"
             android:textColor="@color/ui_primary"
             android:textSize="14sp" />
@@ -104,24 +109,10 @@
             android:minWidth="0dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:text="@string/trend_pick_date"
+            android:singleLine="true"
+            android:text="选择日期"
             android:textAllCaps="false"
             android:textColor="@color/ui_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_trend_report"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="44dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/trend_view_report"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -136,20 +127,89 @@
         android:layout_weight="1"
         android:padding="14dp">
 
-        <LinearLayout
-            android:id="@+id/layout_trend_chart_card"
+        <ScrollView
+            android:id="@+id/scroll_trend"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/ui_card"
-            android:orientation="vertical"
-            android:padding="8dp"
+            android:fillViewport="false"
+            android:overScrollMode="never"
             android:visibility="gone">
 
-            <com.leyutek.nibpmonitor.history.TrendChartView
-                android:id="@+id/trend_chart_view"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-        </LinearLayout>
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_trend_sim_notice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/ui_notice"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="7dp"
+                    android:text="@string/history_simulated_banner"
+                    android:textColor="@color/ui_warning_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/layout_trend_chart_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="300dp"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <com.leyutek.nibpmonitor.history.TrendChartView
+                        android:id="@+id/trend_chart_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layout_trend_analysis_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_trend_analysis_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="区间分析"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_trend_analysis_metrics"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_trend_analysis_assessment"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="@color/ui_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
 
         <ProgressBar
             android:id="@+id/progress_trend"
@@ -166,7 +226,7 @@
             android:layout_margin="28dp"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
-            android:text="@string/common_loading"
+            android:text="正在加载…"
             android:textColor="@color/ui_text_secondary"
             android:textSize="16sp" />
     </FrameLayout>

@@ -3,18 +3,19 @@ package com.leyutek.nibpmonitor.recording;
 import android.content.Context;
 import android.os.SystemClock;
 
+import com.leyutek.nibpmonitor.config.AppConfig;
+import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.resource.AppLogger;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Side-channel observer used by MainActivity. It never changes a live display
  * value: it only collects cuff/temperature samples during a measurement and
- * submits one atomic measurement+waveform session on completion. Alarm rows
- * are left empty here until module A's alarm rules are approved separately.
+ * submits one atomic measurement+alarm+waveform session on completion.
  */
 public final class MeasurementRecorder {
     public interface Listener {
@@ -23,7 +24,9 @@ public final class MeasurementRecorder {
     }
 
     private final HealthRepository repository;
+    private final ConfigManager configManager;
     private final AppLogger logger;
+    private final AlarmRecorder alarmRecorder;
     private final MeasurementSession session = new MeasurementSession();
     private volatile Listener listener;
 
@@ -31,7 +34,18 @@ public final class MeasurementRecorder {
         if (context == null) throw new IllegalArgumentException("context == null");
         Context app = context.getApplicationContext() == null ? context : context.getApplicationContext();
         this.repository = HealthRepository.getInstance(app);
+        this.configManager = ConfigManager.getInstance(app);
         this.logger = AppLogger.getInstance(app);
+        this.alarmRecorder = new ThresholdAlarmRecorder();
+    }
+
+    /** Package-private seam for swapping the alarm evaluator/module A. */
+    MeasurementRecorder(HealthRepository repository, ConfigManager configManager,
+                        AppLogger logger, AlarmRecorder alarmRecorder) {
+        this.repository = repository;
+        this.configManager = configManager;
+        this.logger = logger;
+        this.alarmRecorder = alarmRecorder;
     }
 
     public void setListener(Listener listener) {
@@ -61,8 +75,8 @@ public final class MeasurementRecorder {
     }
 
     /**
-     * Finishes collection, persists the measurement and recorded waveforms
-     * atomically. Alarm rows are intentionally not synthesized on this branch.
+     * Finishes collection, reads the current ConfigManager snapshot, asks the
+     * replaceable AlarmRecorder for placeholder alarms and persists atomically.
      * Temperature/lead fields come from the session-owned recording window;
      * the caller only supplies completed NIBP values.
      */
@@ -70,14 +84,24 @@ public final class MeasurementRecorder {
         final MeasurementSession.Result recorded = session.finish(System.currentTimeMillis(), snapshot);
         if (recorded == null) return;
 
-        final List<AlarmRecord> alarms = Collections.emptyList();
+        final List<AlarmRecord> alarms;
+        try {
+            AppConfig configSnapshot = configManager.getConfig();
+            List<AlarmRecord> evaluated = alarmRecorder.evaluate(recorded.getMeasurement(), configSnapshot);
+            if (evaluated == null) throw new IllegalStateException("AlarmRecorder returned null");
+            alarms = new ArrayList<AlarmRecord>(evaluated);
+        } catch (RuntimeException error) {
+            logger.error("Recorder", "alarm evaluation failed", error);
+            notifyFailed("报警判定失败：" + describe(error));
+            return;
+        }
 
         repository.insertSession(recorded.getMeasurement(), alarms, recorded.getWaveforms(),
                 new HealthRepository.Callback<Long>() {
                     @Override
                     public void onSuccess(Long measurementId) {
-                        logger.info("Recorder", "measurement " + measurementId
-                                + " saved; waveforms=" + recorded.getWaveforms().size());
+                        logger.info("Recorder", "measurement " + measurementId + " saved; alarms="
+                                + alarms.size() + "; waveforms=" + recorded.getWaveforms().size());
                         Listener current = listener;
                         if (current != null && measurementId != null) {
                             current.onMeasurementSaved(measurementId);

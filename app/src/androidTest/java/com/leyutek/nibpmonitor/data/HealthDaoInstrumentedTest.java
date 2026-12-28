@@ -187,6 +187,25 @@ public class HealthDaoInstrumentedTest {
         assertTrue(measurementDao.queryAll().isEmpty());
     }
 
+    @Test
+    public void rangeQueryIncludesLastMillisecondOfEndDayAndExcludesNextMidnight() {
+        long endExclusive = DateRanges.endExclusive(dayStart);
+        long firstId = measurementDao.insert(
+                measurement(dayStart, 120, 80, 93, 70, true));
+        long lastId = measurementDao.insert(
+                measurement(endExclusive - 1L, 122, 82, 95, 72, true));
+        measurementDao.insert(measurement(endExclusive, 124, 84, 97, 74, true));
+
+        List<Measurement> rows = measurementDao.queryByRange(dayStart, endExclusive);
+        assertEquals(2, rows.size());
+        assertEquals(lastId, rows.get(0).getId());
+        assertEquals(firstId, rows.get(1).getId());
+        for (Measurement row : rows) {
+            assertTrue(row.getMeasuredAt() >= dayStart);
+            assertTrue(row.getMeasuredAt() < endExclusive);
+        }
+    }
+
     private static Measurement measurement(long measuredAt, int sys, int dia, int map,
                                           int pulse, boolean hasNibp) {
         return Measurement.builder()

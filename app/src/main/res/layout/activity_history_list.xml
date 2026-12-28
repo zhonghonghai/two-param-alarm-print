@@ -23,7 +23,7 @@
             android:minHeight="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="@string/common_back"
+            android:text="‹  返回"
             android:textAllCaps="false"
             android:textColor="@color/ui_on_navy"
             android:textSize="16sp" />
@@ -33,15 +33,19 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/history_title"
+            android:text="历史记录"
             android:textColor="@color/ui_on_navy"
             android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tv_history_overview"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/history_subtitle"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:singleLine="true"
+            android:text="正在加载…"
             android:textColor="@color/ui_success_bg"
             android:textSize="14sp" />
     </LinearLayout>
@@ -52,85 +56,84 @@
         android:background="@color/ui_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
-        <TextView
-            android:id="@+id/tv_history_filter"
+        <LinearLayout
+            android:id="@+id/layout_history_range_filter"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:text="@string/history_filter_all"
-            android:textColor="@color/ui_text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:background="@drawable/ui_input"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="10dp">
+
+            <TextView
+                android:id="@+id/tv_history_filter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="全部记录"
+                android:textColor="@color/ui_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="▾"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="16sp" />
+        </LinearLayout>
 
         <Button
-            android:id="@+id/btn_history_pick_date"
+            android:id="@+id/btn_history_reset"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/ui_button_secondary"
-            android:minHeight="44dp"
+            android:minHeight="42dp"
             android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/history_pick_date"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_history_all"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_secondary"
-            android:minHeight="44dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/history_filter_all"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:text="重置"
             android:textAllCaps="false"
             android:textColor="@color/ui_primary"
             android:textSize="14sp"
             android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btn_history_trend"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_secondary"
-            android:minHeight="44dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/history_day_trend"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_history_report"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="44dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/history_view_report"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
-            android:textSize="14sp" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/ui_border" />
+
+    <TextView
+        android:id="@+id/tv_history_sim_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/ui_notice"
+        android:gravity="center"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
+        android:text="@string/history_simulated_banner"
+        android:textColor="@color/ui_warning_text"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -166,8 +169,73 @@
             android:layout_margin="28dp"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
-            android:text="@string/common_loading"
+            android:text="正在加载…"
             android:textColor="@color/ui_text_secondary"
             android:textSize="16sp" />
     </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/ui_border" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/ui_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <Button
+            android:id="@+id/btn_history_generate_mock"
+            android:layout_width="wrap_content"
+            android:layout_height="46dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minHeight="46dp"
+            android:minWidth="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:singleLine="true"
+            android:text="生成模拟记录"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btn_history_trend"
+            android:layout_width="172dp"
+            android:layout_height="46dp"
+            android:background="@drawable/ui_button_secondary"
+            android:enabled="false"
+            android:minHeight="46dp"
+            android:minWidth="0dp"
+            android:singleLine="true"
+            android:text="趋势分析"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btn_history_report"
+            android:layout_width="172dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/ui_button_primary"
+            android:enabled="false"
+            android:minHeight="46dp"
+            android:minWidth="0dp"
+            android:singleLine="true"
+            android:text="生成报告"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="15sp" />
+    </LinearLayout>
 </LinearLayout>

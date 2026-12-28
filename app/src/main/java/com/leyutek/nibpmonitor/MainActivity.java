@@ -19,7 +19,6 @@ import com.leyutek.nibpmonitor.config.ConfigActivity;
 import com.leyutek.nibpmonitor.history.HistoryListActivity;
 import com.leyutek.nibpmonitor.recording.MeasurementRecorder;
 import com.leyutek.nibpmonitor.recording.MeasurementSnapshot;
-import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.tool.PackUnpack;
 
 import java.util.Objects;
@@ -51,7 +50,6 @@ public class MainActivity extends Activity {
     private Button mBackButton;
     private Button mConfigButton;
     private Button mHistoryButton;
-    private Button mReportButton;
     private MeasurementRecorder mMeasurementRecorder;
 
     private TextView mT1ValTextView;
@@ -199,7 +197,6 @@ public class MainActivity extends Activity {
         mBackButton = (Button) findViewById(R.id.btn_back);
         mConfigButton = (Button) findViewById(R.id.btn_open_config);
         mHistoryButton = (Button) findViewById(R.id.btn_open_history);
-        mReportButton = (Button) findViewById(R.id.btn_open_report);
         mT1ValTextView = (TextView) findViewById(R.id.text_t1);
         mT2ValTextView = (TextView) findViewById(R.id.text_t2);
         mT1LeadTextView = (TextView) findViewById(R.id.text_temp1_lead);
@@ -265,15 +262,6 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, HistoryListActivity.class));
-            }
-        });
-
-        //单日报告入口：先选日期，再组装、在线预览并导出 PDF
-        mReportButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ReportLauncher.chooseDateAndPreview(MainActivity.this,
-                        System.currentTimeMillis());
             }
         });
 

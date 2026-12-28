@@ -17,20 +17,22 @@ import java.util.Set;
 /**
  * Pure report assembly (JVM-testable, no Android classes). It filters rows to
  * the selected local day, delegates statistics exclusively to the injected
- * HealthStatsProvider, then freezes a ReportData snapshot. Health assessment
- * and alarm rule interpretation are intentionally out of this module's scope;
- * an empty day is an explicit NO_DATA result.
+ * HealthStatsProvider and the assessment to HealthEvaluator, then freezes a
+ * ReportData snapshot. An empty day is an explicit NO_DATA result.
  */
 public final class DailyReportAssembler {
     private final HealthStatsProvider statsProvider;
+    private final HealthEvaluator evaluator;
 
     public DailyReportAssembler() {
-        this(new MockHealthStatsProvider());
+        this(new MockHealthStatsProvider(), new HealthEvaluator());
     }
 
-    public DailyReportAssembler(HealthStatsProvider statsProvider) {
+    public DailyReportAssembler(HealthStatsProvider statsProvider, HealthEvaluator evaluator) {
         if (statsProvider == null) throw new IllegalArgumentException("statsProvider == null");
+        if (evaluator == null) throw new IllegalArgumentException("evaluator == null");
         this.statsProvider = statsProvider;
+        this.evaluator = evaluator;
     }
 
     public ReportAssemblyResult assemble(DailyReportInput input) {
@@ -109,9 +111,16 @@ public final class DailyReportAssembler {
             return ReportAssemblyResult.invalidInput("统计接口返回的测量次数与报告明细不一致");
         }
 
+        final HealthAssessment assessment;
+        try {
+            assessment = evaluator.evaluate(stats, configSnapshot);
+        } catch (RuntimeException error) {
+            return ReportAssemblyResult.invalidInput("健康评估失败：" + describe(error));
+        }
+
         ReportData report = new ReportData(
                 dayStart, patientLabel(measurements), input.getGeneratedAtMillis(),
-                configSnapshot, stats, measurements, alarms, waveformSummaries,
+                configSnapshot, stats, assessment, measurements, alarms, waveformSummaries,
                 WaveformDaySummary.from(waveformSummaries));
         return ReportAssemblyResult.success(report);
     }

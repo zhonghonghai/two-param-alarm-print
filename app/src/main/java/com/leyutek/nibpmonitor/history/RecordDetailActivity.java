@@ -24,7 +24,6 @@ import com.leyutek.nibpmonitor.data.Measurement;
 import com.leyutek.nibpmonitor.data.RecordDetailData;
 import com.leyutek.nibpmonitor.data.WaveformSample;
 import com.leyutek.nibpmonitor.resource.AppLogger;
-import com.leyutek.nibpmonitor.report.ReportLauncher;
 import com.leyutek.nibpmonitor.util.AlarmLabels;
 import com.leyutek.nibpmonitor.util.DateRanges;
 
@@ -70,7 +69,6 @@ public class RecordDetailActivity extends Activity {
     private long lastTickMs;
     private long restoredPosition;
     private boolean hasRestoredState;
-    private Measurement currentMeasurement;
 
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
     private final Runnable playbackTick = new Runnable() {
@@ -131,14 +129,6 @@ public class RecordDetailActivity extends Activity {
         stateView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (measurementId > 0L) loadRecord();
-            }
-        });
-        findViewById(R.id.btn_detail_report).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (currentMeasurement != null) {
-                    ReportLauncher.openPreview(RecordDetailActivity.this,
-                            DateRanges.startOfDay(currentMeasurement.getMeasuredAt()));
-                }
             }
         });
         channelCuff.setOnClickListener(new View.OnClickListener() {
@@ -214,8 +204,7 @@ public class RecordDetailActivity extends Activity {
                         progress.setVisibility(View.GONE);
                         scrollView.setVisibility(View.GONE);
                         stateView.setVisibility(View.VISIBLE);
-                        stateView.setText(getString(R.string.detail_load_failed,
-                                describe(error)));
+                        stateView.setText("记录加载失败：" + describe(error) + "\n\n点击此处重试。");
                     }
                 });
     }
@@ -229,7 +218,6 @@ public class RecordDetailActivity extends Activity {
 
     private void showNotFound() {
         loaded = false;
-        currentMeasurement = null;
         progress.setVisibility(View.GONE);
         scrollView.setVisibility(View.GONE);
         stateView.setVisibility(View.VISIBLE);
@@ -242,10 +230,8 @@ public class RecordDetailActivity extends Activity {
         stateView.setVisibility(View.GONE);
         scrollView.setVisibility(View.VISIBLE);
         Measurement m = data.getMeasurement();
-        currentMeasurement = m;
-        ((TextView) findViewById(R.id.tv_detail_identity)).setText(getString(
-                R.string.detail_identity, m.getId(),
-                DateRanges.formatDateTime(m.getMeasuredAt())));
+        ((TextView) findViewById(R.id.tv_detail_identity)).setText(
+                "记录 #" + m.getId() + "  ·  " + DateRanges.formatDateTime(m.getMeasuredAt()));
         ((TextView) findViewById(R.id.tv_detail_fields)).setText(formatMeasurementFields(m));
         renderAlarms(data.getAlarms());
         bindWaveforms(data.getWaveforms());
@@ -268,7 +254,7 @@ public class RecordDetailActivity extends Activity {
 
     private void renderAlarms(List<AlarmRecord> alarms) {
         alarmsContainer.removeAllViews();
-        alarmCountView.setText(getString(R.string.detail_alarm_count, alarms.size()));
+        alarmCountView.setText(alarms.size() + " 条");
         if (alarms.isEmpty()) {
             alarmsContainer.addView(messageView("本次记录没有关联报警。",
                     ContextCompat.getColor(this, R.color.ui_text_secondary)));
@@ -285,15 +271,14 @@ public class RecordDetailActivity extends Activity {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = dp(8);
             item.setLayoutParams(params);
-            item.setText(getString(R.string.detail_alarm_item,
-                    alarm.getId(), DateRanges.formatTime(alarm.getAlarmAt()),
-                    AlarmLabels.displayName(alarm.getAlarmType()), alarm.getAlarmType(),
-                    AlarmLabels.gradeLabel(alarm.getGrade()),
-                    getString(alarm.isAcknowledged()
-                            ? R.string.detail_ack_yes : R.string.detail_ack_no),
-                    formatNumber(alarm.getParamValue()), alarm.getUnit(),
-                    formatNumber(alarm.getThresholdValue()), alarm.getMeasurementId(),
-                    alarm.getMessage()));
+            item.setText("报警 #" + alarm.getId() + "  ·  " + DateRanges.formatTime(alarm.getAlarmAt())
+                    + "  ·  " + AlarmLabels.displayName(alarm.getAlarmType()) + "\n"
+                    + "类型 " + alarm.getAlarmType() + "    分级 " + AlarmLabels.gradeLabel(alarm.getGrade())
+                    + "    确认状态 " + (alarm.isAcknowledged() ? "已确认" : "未确认") + "\n"
+                    + "参数 " + formatNumber(alarm.getParamValue()) + " " + alarm.getUnit()
+                    + "    阈值 " + formatNumber(alarm.getThresholdValue()) + " " + alarm.getUnit() + "\n"
+                    + "关联记录 #" + alarm.getMeasurementId() + "\n"
+                    + alarm.getMessage());
             alarmsContainer.addView(item);
         }
     }
@@ -312,8 +297,8 @@ public class RecordDetailActivity extends Activity {
         int cuff = waveformView.getCuffCount();
         int temp1 = waveformView.getTemp1Count();
         int temp2 = waveformView.getTemp2Count();
-        ((TextView) findViewById(R.id.tv_waveform_samples)).setText(getString(
-                R.string.detail_waveform_samples, cuff, temp1, temp2));
+        ((TextView) findViewById(R.id.tv_waveform_samples)).setText(
+                "采样点  CUFF " + cuff + " · T1 " + temp1 + " · T2 " + temp2);
 
         boolean any = cuff + temp1 + temp2 > 0;
         channelCuff.setEnabled(cuff > 0);
@@ -379,9 +364,8 @@ public class RecordDetailActivity extends Activity {
     private void updatePlaybackUi() {
         if (playButton == null) return;
         playButton.setText(playing ? "暂停" : "播放");
-        speedButton.setText(getString(R.string.detail_speed, SPEED_LABELS[speedIndex]));
-        timeView.setText(getString(R.string.detail_playback_time,
-                formatClock(positionMs), formatClock(durationForPlayback())));
+        speedButton.setText("倍速 " + SPEED_LABELS[speedIndex]);
+        timeView.setText(formatClock(positionMs) + " / " + formatClock(durationForPlayback()));
     }
 
     private void togglePlayback() {

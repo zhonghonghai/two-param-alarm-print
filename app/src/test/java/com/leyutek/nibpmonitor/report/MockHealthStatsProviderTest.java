@@ -12,7 +12,9 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class MockHealthStatsProviderTest {
     private static final long DAY = DateRanges.fromPickerDate(2026, 11, 27);
@@ -36,9 +38,12 @@ public class MockHealthStatsProviderTest {
                 ConfigDefaults.create());
 
         assertEquals(DAY, stats.getDayStartMillis());
+        assertEquals(DAY, stats.getPeriodEndMillis());
+        assertFalse(stats.isMultiDayPeriod());
         assertEquals(3, stats.getMeasurementCount());
         assertEquals(2, stats.getValidBloodPressureCount());
         assertEquals(4, stats.getAbnormalEventCount());
+        assertEquals(2, stats.getAbnormalMeasurementCount());
         assertEquals(140.0, stats.getAverageSystolic(), 0.0001);
         assertEquals(Integer.valueOf(120), stats.getMinSystolic());
         assertEquals(Integer.valueOf(160), stats.getMaxSystolic());
@@ -82,6 +87,32 @@ public class MockHealthStatsProviderTest {
         assertNull(stats.getAverageTemperatureC());
         assertNull(stats.getMinTemperatureC());
         assertNull(stats.getMaxTemperatureC());
+    }
+
+    @Test
+    public void rangeOverloadCarriesInclusivePeriodAndDistinctAbnormalMeasurements() {
+        long endDay = DateRanges.addDays(DAY, 2);
+        Measurement first = measurement(1L, DAY + 3600_000L, 36.5f, true, 36.4f, true,
+                120, 80, 93, 70, true);
+        Measurement last = measurement(2L, endDay + 23L * 3600_000L, 37.9f, true, 36.5f, true,
+                180, 110, 133, 105, true);
+        List<AlarmRecord> alarms = Arrays.asList(
+                alarm(2L, AlarmRecord.TYPE_TEMP_HIGH, last.getMeasuredAt()),
+                alarm(2L, AlarmRecord.TYPE_SYS_GRADE3, last.getMeasuredAt()),
+                alarm(2L, AlarmRecord.TYPE_DIA_GRADE3, last.getMeasuredAt()),
+                alarm(2L, AlarmRecord.TYPE_PULSE_HIGH, last.getMeasuredAt()));
+
+        HealthStats stats = provider.getStats(DAY, endDay, Arrays.asList(first, last), alarms,
+                ConfigDefaults.create());
+
+        assertEquals(DAY, stats.getDayStartMillis());
+        assertEquals(endDay, stats.getPeriodEndMillis());
+        assertTrue(stats.isMultiDayPeriod());
+        assertEquals(2, stats.getMeasurementCount());
+        assertEquals(4, stats.getAbnormalEventCount());
+        assertEquals(1, stats.getAbnormalMeasurementCount());
+        assertEquals(150.0, stats.getAverageSystolic(), 0.0001);
+        assertEquals(1, stats.getSystolicGrade3Count());
     }
 
     private static Measurement measurement(long id, long at, float t1, boolean l1,

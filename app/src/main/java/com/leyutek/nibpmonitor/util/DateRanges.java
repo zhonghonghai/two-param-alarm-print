@@ -48,6 +48,21 @@ public final class DateRanges {
         return startOfDay(calendar.getTimeInMillis());
     }
 
+    /** Number of local calendar days in the inclusive [startDay, endDay] range. */
+    public static int daysInclusive(long startDayMillis, long endDayMillis) {
+        long start = startOfDay(startDayMillis);
+        long end = startOfDay(endDayMillis);
+        if (end < start) return 0;
+        int days = 0;
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(start);
+        while (calendar.getTimeInMillis() <= end) {
+            days++;
+            calendar.add(Calendar.DATE, 1);
+        }
+        return days;
+    }
+
     public static String formatDay(long millis) {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(millis));
     }
@@ -58,5 +73,23 @@ public final class DateRanges {
 
     public static String formatTime(long millis) {
         return new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(millis));
+    }
+
+    /** Compact "MM-dd" label used by multi-day chart axes and report summaries. */
+    public static String formatMonthDay(long millis) {
+        return new SimpleDateFormat("MM-dd", Locale.US).format(new Date(millis));
+    }
+
+    /** "yyyy-MM-dd" for one day, "yyyy-MM-dd 至 yyyy-MM-dd" for an inclusive range. */
+    public static String formatRange(long startDayMillis, long endDayMillis) {
+        String start = formatDay(startDayMillis);
+        String end = formatDay(endDayMillis);
+        return start.equals(end) ? start : start + " 至 " + end;
+    }
+
+    /** Thins day-axis labels to at most roughly {@code maxLabels} positions. */
+    public static int axisTickStep(int dayCount, int maxLabels) {
+        if (dayCount <= 1 || maxLabels <= 0) return 1;
+        return Math.max(1, (int) Math.ceil(dayCount / (double) maxLabels));
     }
 }

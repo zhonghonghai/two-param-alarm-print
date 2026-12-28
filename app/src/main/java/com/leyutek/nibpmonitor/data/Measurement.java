@@ -9,6 +9,8 @@ package com.leyutek.nibpmonitor.data;
  * it empty and the column is reserved for a later patient binding flow.
  */
 public final class Measurement {
+    /** Reserved patient id used only by explicitly generated demo records. */
+    public static final String SIMULATED_PATIENT_ID = "SIM-DEMO";
     private final long id;
     private final String patientId;
     private final long measuredAt;
@@ -49,6 +51,9 @@ public final class Measurement {
 
     public long getId() { return id; }
     public String getPatientId() { return patientId; }
+    public boolean isSimulated() {
+        return SIMULATED_PATIENT_ID.equals(patientId);
+    }
     public long getMeasuredAt() { return measuredAt; }
     public float getTemp1() { return temp1; }
     public float getTemp2() { return temp2; }

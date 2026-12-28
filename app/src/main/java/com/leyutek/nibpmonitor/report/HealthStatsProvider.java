@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Contract between report assembly and the future auxiliary statistics module.
  * The report/PDF code never computes statistics itself: it passes the selected
- * day's raw rows and consumes the returned immutable HealthStats.
+ * day/range raw rows and consumes the returned immutable HealthStats.
  */
 public interface HealthStatsProvider {
     /**
@@ -22,4 +22,19 @@ public interface HealthStatsProvider {
      */
     HealthStats getStats(long dayStartMillis, List<Measurement> measurements,
                          List<AlarmRecord> alarms, AppConfig configSnapshot);
+
+    /**
+     * Range-aware overload. Both bounds are inclusive local-midnight day starts.
+     * The default keeps old single-day providers source-compatible; a provider
+     * used for multi-day reports must override this method.
+     */
+    default HealthStats getStats(long startDayMillis, long endDayMillis,
+                                 List<Measurement> measurements,
+                                 List<AlarmRecord> alarms, AppConfig configSnapshot) {
+        if (startDayMillis == endDayMillis) {
+            return getStats(startDayMillis, measurements, alarms, configSnapshot);
+        }
+        throw new UnsupportedOperationException(
+                "this HealthStatsProvider does not implement range statistics");
+    }
 }

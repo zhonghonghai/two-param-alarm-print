@@ -54,9 +54,9 @@
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_marginTop="9dp"
-        android:layout_marginStart="32dp"
-        android:layout_marginEnd="8dp"
-        android:layout_toStartOf="@+id/ll_main_entry_buttons"
+        android:layout_marginLeft="32dp"
+        android:layout_marginRight="8dp"
+        android:layout_toLeftOf="@+id/ll_main_entry_buttons"
         android:ellipsize="end"
         android:singleLine="true"
         android:text="人体生理参数监测系统软件平台"
@@ -67,7 +67,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:layout_toStartOf="@+id/btn_start_bt"
+        android:layout_toLeftOf="@+id/btn_start_bt"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -83,8 +83,7 @@
             android:text="@string/ui_main_threshold_entry"
             android:textAllCaps="false"
             android:textColor="@color/ui_on_navy"
-            android:textSize="14sp"
-            tools:ignore="ButtonStyle" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btn_open_history"
@@ -99,24 +98,8 @@
             android:text="@string/ui_main_history_entry"
             android:textAllCaps="false"
             android:textColor="@color/ui_on_navy"
-            android:textSize="14sp"
-            tools:ignore="ButtonStyle" />
+            android:textSize="14sp" />
 
-        <Button
-            android:id="@+id/btn_open_report"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="48dp"
-            android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="@string/ui_main_report_entry"
-            android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
-            android:textSize="14sp"
-            tools:ignore="ButtonStyle" />
     </LinearLayout>
 
     <LinearLayout

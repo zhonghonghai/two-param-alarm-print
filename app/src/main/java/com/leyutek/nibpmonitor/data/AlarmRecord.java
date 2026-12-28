@@ -3,9 +3,9 @@ package com.leyutek.nibpmonitor.data;
 /**
  * One alarm/exception row linked to a measurement.
  *
- * <p>{@link #TYPE_TEMP_HIGH} ... {@link #TYPE_PULSE_LOW} are reserved stable
- * type codes for module A's alarm rules. This PR only provides storage and
- * history/report presentation; it does not synthesize threshold alarms.
+ * <p>{@link #TYPE_TEMP_HIGH} ... {@link #TYPE_PULSE_LOW} are the stable type
+ * codes used by the placeholder threshold recorder. Module A can keep these
+ * codes or provide its own evaluator through AlarmRecorder.
  */
 public final class AlarmRecord {
     public static final String TYPE_TEMP_HIGH = "temp_high";

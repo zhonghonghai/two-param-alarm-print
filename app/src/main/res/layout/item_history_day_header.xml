@@ -4,9 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="8dp"
-    android:paddingTop="14dp"
+    android:paddingTop="18dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="6dp"
+    android:paddingBottom="8dp"
     android:textColor="@color/ui_navy"
     android:textSize="17sp"
     android:textStyle="bold" />

@@ -40,12 +40,12 @@ public class ReportPaginationTest {
         assertCoverage(plan, 100, 35);
 
         List<ReportPagination.PagePlan> pages = plan.getPages();
-        assertEquals(16, pages.get(0).getDetailEnd() - pages.get(0).getDetailStart());
+        assertEquals(13, pages.get(0).getDetailEnd() - pages.get(0).getDetailStart());
         assertEquals(28, pages.get(1).getDetailEnd() - pages.get(1).getDetailStart());
         assertEquals(0, pages.get(0).getAlarmEnd() - pages.get(0).getAlarmStart());
-        assertEquals(24, pages.get(4).getAlarmEnd() - pages.get(4).getAlarmStart());
-        assertEquals(11, pages.get(5).getAlarmEnd() - pages.get(5).getAlarmStart());
-        assertEquals(0, pages.get(4).getDetailEnd() - pages.get(4).getDetailStart());
+        assertEquals(20, pages.get(4).getAlarmEnd() - pages.get(4).getAlarmStart());
+        assertEquals(15, pages.get(5).getAlarmEnd() - pages.get(5).getAlarmStart());
+        assertEquals(3, pages.get(4).getDetailEnd() - pages.get(4).getDetailStart());
         assertTrue(pages.get(1).getDetailStart() > 0);
         assertTrue(pages.get(5).getAlarmStart() > 0);
         assertFalse(pages.get(0).hasDisclaimer());
@@ -60,7 +60,7 @@ public class ReportPaginationTest {
         assertEquals(4, plan.getTotalPages());
         assertCoverage(plan, 1, 60);
         List<ReportPagination.PagePlan> pages = plan.getPages();
-        assertEquals(11, pages.get(0).getAlarmEnd() - pages.get(0).getAlarmStart());
+        assertEquals(8, pages.get(0).getAlarmEnd() - pages.get(0).getAlarmStart());
         assertEquals(24, pages.get(1).getAlarmEnd() - pages.get(1).getAlarmStart());
         assertTrue(pages.get(1).getAlarmStart() > 0);
         assertTrue(pages.get(3).hasDisclaimer());
@@ -76,6 +76,19 @@ public class ReportPaginationTest {
         ReportPagination.Plan plan = ReportPagination.plan(20, 5, layout);
         assertTrue(plan.getTotalPages() >= 3);
         assertCoverage(plan, 20, 5);
+    }
+
+    @Test
+    public void rangeLayoutWithDailyGroupRowsPaginatesAllRowsAndTrailingSections() {
+        ReportPagination.Layout layout = ReportPagination.a4RangeLayout();
+        assertEquals(ReportPagination.RANGE_INTRO_HEIGHT, layout.getIntroHeight());
+        // 100 measurement rows + 33 date-group rows, plus 48 alarm rows.
+        ReportPagination.Plan plan = ReportPagination.plan(133, 48, layout);
+        assertTrue(plan.getTotalPages() >= 8);
+        assertEquals(12, plan.getPages().get(0).getDetailEnd()
+                - plan.getPages().get(0).getDetailStart());
+        assertCoverage(plan, 133, 48);
+        assertTrue(plan.getPages().get(plan.getTotalPages() - 1).hasDisclaimer());
     }
 
     @Test(expected = IllegalArgumentException.class)

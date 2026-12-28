@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Pure PDF pagination planner, independent of android.graphics. The renderer
- * follows the returned page plans exactly: intro/statistics only on page one,
+ * follows the returned page plans exactly: intro/assessment only on page one,
  * a repeated table header for continued measurement rows, alarm rows that may
  * fill the remainder of the last detail page, and the disclaimer last.
  *
@@ -17,8 +17,9 @@ public final class ReportPagination {
     public static final int PAGE_HEIGHT = 842;
     public static final int CONTENT_TOP = 62;
     public static final int CONTENT_BOTTOM = 790;
-    /** A4 intro: title + thresholds + statistics (no health-assessment section). */
-    public static final int INTRO_HEIGHT = 286;
+    public static final int INTRO_HEIGHT = 374;
+    /** Multi-day intro adds one daily-overview line below the title information. */
+    public static final int RANGE_INTRO_HEIGHT = 386;
     public static final int DETAIL_HEADING_HEIGHT = 18;
     public static final int DETAIL_HEADER_HEIGHT = 20;
     public static final int DETAIL_ROW_HEIGHT = 24;
@@ -34,6 +35,13 @@ public final class ReportPagination {
     /** Returns the default A4 geometry used by the real PDF renderer. */
     public static Layout a4Layout() {
         return new Layout(CONTENT_TOP, CONTENT_BOTTOM, INTRO_HEIGHT,
+                DETAIL_HEADING_HEIGHT, DETAIL_HEADER_HEIGHT, DETAIL_ROW_HEIGHT, SECTION_GAP,
+                ALARM_HEADING_HEIGHT, ALARM_HEADER_HEIGHT, ALARM_ROW_HEIGHT, DISCLAIMER_HEIGHT);
+    }
+
+    /** A4 layout for a multi-day report with title + range + daily overview. */
+    public static Layout a4RangeLayout() {
+        return new Layout(CONTENT_TOP, CONTENT_BOTTOM, RANGE_INTRO_HEIGHT,
                 DETAIL_HEADING_HEIGHT, DETAIL_HEADER_HEIGHT, DETAIL_ROW_HEIGHT, SECTION_GAP,
                 ALARM_HEADING_HEIGHT, ALARM_HEADER_HEIGHT, ALARM_ROW_HEIGHT, DISCLAIMER_HEIGHT);
     }

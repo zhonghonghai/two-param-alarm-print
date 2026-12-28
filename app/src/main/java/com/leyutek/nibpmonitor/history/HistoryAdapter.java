@@ -37,6 +37,7 @@ public class HistoryAdapter extends BaseAdapter {
     private final Context context;
     private final LayoutInflater inflater;
     private final List<Row> rows = new ArrayList<Row>();
+    private long earliestDayStart = -1L;
     private long latestDayStart = -1L;
 
     public HistoryAdapter(Context context) {
@@ -46,6 +47,7 @@ public class HistoryAdapter extends BaseAdapter {
 
     public void setData(DayReviewData data) {
         rows.clear();
+        earliestDayStart = -1L;
         latestDayStart = -1L;
 
         Map<Long, Integer> alarmCounts = new HashMap<Long, Integer>();
@@ -80,8 +82,15 @@ public class HistoryAdapter extends BaseAdapter {
         for (Map.Entry<Long, List<Measurement>> entry : groups.entrySet()) {
             long day = entry.getKey();
             if (latestDayStart < 0L) latestDayStart = day;
+            earliestDayStart = day;
+            int groupAlarmCount = 0;
+            for (Measurement measurement : entry.getValue()) {
+                Integer count = alarmCounts.get(measurement.getId());
+                if (count != null) groupAlarmCount += count;
+            }
             rows.add(Row.header(day, DateRanges.formatDay(day) + "  " + weekday(day)
-                    + "  ·  " + entry.getValue().size() + " 条记录"));
+                    + "  ·  当日 " + entry.getValue().size() + " 条  ·  报警 "
+                    + groupAlarmCount + " 次"));
             for (Measurement measurement : entry.getValue()) {
                 Integer count = alarmCounts.get(measurement.getId());
                 rows.add(Row.record(measurement, count == null ? 0 : count));
@@ -92,6 +101,10 @@ public class HistoryAdapter extends BaseAdapter {
 
     public long getLatestDayStart() {
         return latestDayStart;
+    }
+
+    public long getEarliestDayStart() {
+        return earliestDayStart;
     }
 
     @Override
@@ -138,6 +151,8 @@ public class HistoryAdapter extends BaseAdapter {
             convertView = inflater.inflate(R.layout.item_history_record, parent, false);
             holder = new RecordHolder();
             holder.time = (TextView) convertView.findViewById(R.id.tv_history_item_time);
+            holder.simulated = (TextView) convertView.findViewById(
+                    R.id.tv_history_item_simulated);
             holder.temp = (TextView) convertView.findViewById(R.id.tv_history_item_temp);
             holder.bp = (TextView) convertView.findViewById(R.id.tv_history_item_bp);
             holder.alarm = (TextView) convertView.findViewById(R.id.tv_history_item_alarm);
@@ -148,22 +163,21 @@ public class HistoryAdapter extends BaseAdapter {
 
         Measurement m = row.measurement;
         holder.time.setText(DateRanges.formatTime(m.getMeasuredAt()));
-        holder.temp.setText(context.getString(R.string.history_item_temp,
-                temperature(m.getTemp1(), m.isTemp1Lead()),
-                temperature(m.getTemp2(), m.isTemp2Lead())));
+        holder.simulated.setVisibility(m.isSimulated() ? View.VISIBLE : View.GONE);
+        holder.temp.setText("体温  T1 " + temperature(m.getTemp1(), m.isTemp1Lead())
+                + "  ·  T2 " + temperature(m.getTemp2(), m.isTemp2Lead()));
         if (m.hasNibp()) {
-            holder.bp.setText(context.getString(R.string.history_item_bp,
-                    m.getSys(), m.getDia(), m.getMap(), m.getPulseRate()));
+            holder.bp.setText("血压 " + m.getSys() + "/" + m.getDia() + " mmHg  ·  MAP "
+                    + m.getMap() + "  ·  脉率 " + m.getPulseRate() + " 次/分");
         } else {
-            holder.bp.setText(R.string.history_item_bp_invalid);
+            holder.bp.setText("血压 --  ·  脉率 --  ·  本次无有效血压结果");
         }
         if (row.alarmCount > 0) {
-            holder.alarm.setText(context.getString(R.string.history_item_alarm_count,
-                    row.alarmCount));
+            holder.alarm.setText("有报警 " + row.alarmCount);
             holder.alarm.setTextColor(ContextCompat.getColor(context, R.color.ui_error));
             holder.alarm.setBackgroundResource(R.drawable.ui_tag_alert);
         } else {
-            holder.alarm.setText(R.string.history_item_alarm_none);
+            holder.alarm.setText("未见报警");
             holder.alarm.setTextColor(ContextCompat.getColor(context, R.color.ui_success));
             holder.alarm.setBackgroundResource(R.drawable.ui_tag_ok);
         }
@@ -183,6 +197,7 @@ public class HistoryAdapter extends BaseAdapter {
 
     private static final class RecordHolder {
         TextView time;
+        TextView simulated;
         TextView temp;
         TextView bp;
         TextView alarm;

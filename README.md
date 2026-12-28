@@ -57,15 +57,15 @@ NIBPMonitor/
 * [GitHub 官方 Android `.gitignore` 模板](https://github.com/github/gitignore/blob/main/Android.gitignore)
 * [Git 中文入门](https://git-scm.com/book/zh/v2)
 
-## 5\. 数据存储与回顾、单日报告导出模块（2026-12-27 新增）
+## 5\. 数据存储与回顾、报告打印模块（2026-12-27 新增）
 
 本轮在不升级 SDK/依赖、不引入第三方库、不迁移 AndroidX 的前提下新增：
 
-* **数据层**：`nibpmonitor.db` v1（`measurement` / `alarm` / `waveform`），`MeasurementDao` / `AlarmDao` / `WaveformDao`，单线程 `HealthRepository`；血压测量完成时旁路写入测量与 CUFF/TEMP1/TEMP2 波形。体温/导联快照由采集会话持有，不依赖界面“开始监测”显示开关。`alarm` 表仅提供存储/查询，不合成阈值报警；健康评估与阈值判读不在本轮范围。
-* **回顾 UI**：`HistoryListActivity`（倒序按日分组、单日筛选、空态）、`RecordDetailActivity`（全部字段、关联报警显示、自定义波形回放：播放/暂停/拖动/倍速/CUFF 与双通道体温）、`TrendActivity`（选日期、三泳道折线趋势）。
-* **报告**：`HealthStatsProvider` + `MockHealthStatsProvider`、`DailyReportAssembler`、单日 `PdfDocument` 分页 PDF（`ReportPdfRenderer` / `ReportPagination`）、`PdfRenderer` 在线预览（翻页/缩放）、`AppDirs.getReportsDir()` 唯一文件导出及显式失败/日志。系统打印、区间报告/区间趋势、健康评估和 `ThresholdAlarmRecorder` 占位报警已移到后续分支，不在本 PR 范围。
-* **入口**：主界面“历史记录”“日报 / 报告”；历史列表/趋势/详情均可达日报。
-* **日期选择**：日报、历史筛选、趋势统一使用 `CalendarDatePicker` 日历网格弹窗，点选日期后确认（不再使用滚轮/Spinner 形式）。
+* **数据层**：`nibpmonitor.db` v1（`measurement` / `alarm` / `waveform`），`MeasurementDao` / `AlarmDao` / `WaveformDao`，单线程 `HealthRepository`；血压测量完成时旁路写入测量、占位阈值报警与 CUFF/TEMP1/TEMP2 波形。
+* **回顾 UI**：`HistoryListActivity`（倒序按日分组、**起止日期区间**筛选、顶部概览、空态、底部“趋势分析 / 生成报告”两个主操作）；`RecordDetailActivity`（全部字段、关联报警、自定义波形回放）；`TrendActivity`（单日趋势 + 区间总趋势与“区间分析”卡片）。空态历史页左下角另提供按需触发的“生成模拟记录”按钮（确认后追加最近 3 个完整日 18 条 `SIM-DEMO` 演示数据，不参与自动采集）。
+* **报告**：`HealthStatsProvider` + `MockHealthStatsProvider`、`HealthEvaluator`、`DailyReportAssembler`（单日）、`RangeReportAssembler`（单日/区间）、`PdfDocument` 分页 PDF（`ReportPdfRenderer` / `ReportPagination`）、`PdfRenderer` 在线预览、`AppDirs.getReportsDir()` 唯一文件导出及显式失败/日志。区间 PDF 按日期分组明细、重复表头、页眉页脚与页码，标题为“多日健康报告（起 至 止）”。
+* **入口**：主界面只保留“阈值与规则”“历史记录”两个按钮；报告统一从历史页“生成报告”进入，趋势/详情不再放独立报告入口。
+* **日期选择**：历史筛选与趋势统一使用 `CalendarDatePicker` 日历网格；区间筛选依次选择“开始日期”“结束日期”，开始晚于结束时自动交换。
 
 验证命令：
 
@@ -75,4 +75,4 @@ NIBPMonitor/
 .\gradlew.bat connectedDebugAndroidTest --console=plain
 ```
 
-截至整改后本地验证：JVM 单测 **89** 个通过（0 失败/错误/跳过）；`Pixel_6_API_36` 仪器测试 **12** 个通过（DAO CRUD + 真实单日 PDF 渲染冒烟）；`assembleDebug` 成功。`lintDebug` 为既有 **1 个** `ExpiredTargetSdkVersion` error（targetSdk 28 为基线既有）和 **157** 个 warning（基线 158，无新增 warning；ButtonStyle 仅对项目自定义平板按钮加了显式 lint 忽略）。
+截至模拟记录按钮接入后的本地验证：JVM 单测 **110** 个通过；模拟器 `Pixel_6_API_36` 仪器测试 **14** 个通过（DAO CRUD、区间边界、单日/区间真实 PDF 渲染冒烟）。区间整合的改动清单、历史页新结构、验收路径和已知限制见 [RANGE_ENHANCEMENT_REPORT.md](RANGE_ENHANCEMENT_REPORT.md)；上一轮基础模块的 DDL、统计字段和详细职责见 [DELIVERY_REPORT.md](DELIVERY_REPORT.md)。

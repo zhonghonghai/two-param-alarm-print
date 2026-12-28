@@ -129,6 +129,11 @@ public class MeasurementDao {
         return DatabaseUtils.queryNumEntries(database.getReadableDatabase(), TABLE);
     }
 
+    /** Same count inside an existing transaction (demo-data empty-library gate). */
+    long count(SQLiteDatabase db) {
+        return DatabaseUtils.queryNumEntries(db, TABLE);
+    }
+
     private static ContentValues valuesFor(Measurement m) {
         ContentValues values = new ContentValues();
         if (m.getPatientId() == null) {

@@ -2,67 +2,90 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/ui_card"
-    android:gravity="center_vertical"
-    android:minHeight="108dp"
-    android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="16dp">
-
-    <TextView
-        android:id="@+id/tv_history_item_time"
-        android:layout_width="112dp"
-        android:layout_height="wrap_content"
-        android:textColor="@color/ui_primary"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:background="@drawable/ui_card"
+        android:gravity="center_vertical"
+        android:minHeight="76dp"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="12dp">
 
         <TextView
-            android:id="@+id/tv_history_item_temp"
-            android:layout_width="match_parent"
+            android:id="@+id/tv_history_item_time"
+            android:layout_width="112dp"
             android:layout_height="wrap_content"
-            android:textColor="@color/ui_text_primary"
-            android:textSize="15sp"
+            android:textColor="@color/ui_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_history_item_simulated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/ui_notice"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:text="@string/history_simulated_badge"
+                android:textColor="@color/ui_warning_text"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_history_item_temp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ui_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_history_item_bp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/ui_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_history_item_alarm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:gravity="center"
+            android:minWidth="92dp"
+            android:paddingStart="10dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="7dp"
+            android:textColor="@color/ui_success"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tv_history_item_bp"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginStart="6dp"
+            android:text="›"
             android:textColor="@color/ui_text_secondary"
-            android:textSize="13sp" />
+            android:textSize="26sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tv_history_item_alarm"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:gravity="center"
-        android:minWidth="92dp"
-        android:paddingStart="10dp"
-        android:paddingTop="7dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="7dp"
-        android:textColor="@color/ui_success"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:text="@string/history_item_arrow"
-        android:textColor="@color/ui_text_secondary"
-        android:textSize="26sp" />
 </LinearLayout>
