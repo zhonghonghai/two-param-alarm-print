@@ -3,14 +3,6 @@
     <color name="colorPrimary">#3F51B5</color>
     <color name="colorPrimaryDark">#303F9F</color>
     <color name="colorAccent">#FF4081</color>
-    <color name="color_black">#ff000000</color>
-    <color name="color_green">#00ff00</color>
-    <color name="color_red">#DC143C</color>
-    <color name="color_blue">#36c7d1</color>
-    <color name="color_yellow">#FFFF00</color>
-    <color name="color_purple">#FF00FF</color>
-    <color name="color_white">#f7f8f8</color>
-    <color name="color_light_white">#ffffff</color>
     <!-- Round 2 configuration UI palette (medical workplace / high contrast) -->
     <color name="ui_background">#F2F5F8</color>
     <color name="ui_surface">#FFFFFF</color>
@@ -44,6 +36,5 @@
     <color name="a_grade_critical_bg">#4A1B20</color>
     <color name="a_grade_neutral">#A9B8C4</color>
     <color name="a_grade_neutral_bg">#1B2B36</color>
-    <color name="a_panel_title">#7CC8EA</color>
     <color name="a_alarm_banner_text">#FFD9D4</color>
 </resources>

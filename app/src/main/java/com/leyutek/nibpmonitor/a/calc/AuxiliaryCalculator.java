@@ -135,7 +135,7 @@ public final class AuxiliaryCalculator {
     /**
      * 整次血压的实时结论：SYS/DIA 分别按 AppConfig 分级，取更重一档。
      * 1/2级 → HIGH；3级 → CRITICAL（“高血压3级（危重）”）；未达1级 → 正常。
-     * 仅用于实时观察显示与连续异常提醒；落库/报告使用按通道拆分后的报警行。
+     * 仅用于实时观察显示与单次异常报警；落库/报告使用按通道拆分后的报警行。
      */
     public static GradeResult gradeBloodPressure(int systolicMmHg, int diastolicMmHg, AppConfig config) {
         Objects.requireNonNull(config, "config");

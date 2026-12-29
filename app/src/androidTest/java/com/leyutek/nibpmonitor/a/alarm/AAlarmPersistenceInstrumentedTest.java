@@ -4,12 +4,16 @@ import android.content.Context;
 import android.support.test.InstrumentationRegistry;
 import android.support.test.runner.AndroidJUnit4;
 
+import com.leyutek.nibpmonitor.config.AppConfig;
 import com.leyutek.nibpmonitor.config.ConfigDefaults;
+import com.leyutek.nibpmonitor.config.ConfigManager;
 import com.leyutek.nibpmonitor.data.AlarmDao;
 import com.leyutek.nibpmonitor.data.AlarmRecord;
 import com.leyutek.nibpmonitor.data.AppDatabase;
 import com.leyutek.nibpmonitor.data.HealthRepository;
 import com.leyutek.nibpmonitor.data.Measurement;
+import com.leyutek.nibpmonitor.data.MeasurementDao;
+import com.leyutek.nibpmonitor.recording.MeasurementRecorder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -25,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -120,6 +125,60 @@ public class AAlarmPersistenceInstrumentedTest {
                 assertEquals(savedMeasurementId, row.getMeasurementId());
                 assertEquals(patientId, row.getPatientId());
             }
+        } finally {
+            reopened.close();
+        }
+    }
+
+    @Test
+    public void temperatureOnlyAlertInsertsOneMeasurementWithLinkedTemperatureAlarms()
+            throws Exception {
+        AppConfig config = ConfigManager.getInstance(context).getConfig();
+        float abnormalLow = (float) (config.getTemperatureLowC() - 1.0);
+        assertTrue(abnormalLow > 0f);
+
+        final CountDownLatch saved = new CountDownLatch(1);
+        final AtomicReference<Long> id = new AtomicReference<Long>();
+        final AtomicReference<Throwable> error = new AtomicReference<Throwable>();
+        MeasurementRecorder recorder = new MeasurementRecorder(context);
+        recorder.setListener(new MeasurementRecorder.Listener() {
+            @Override
+            public void onMeasurementSaved(long measurementId) {
+                id.set(measurementId);
+                saved.countDown();
+            }
+
+            @Override
+            public void onMeasurementSaveFailed(String message) {
+                error.set(new IllegalStateException(message));
+                saved.countDown();
+            }
+        });
+        recorder.saveTemperatureAlert(abnormalLow, true, abnormalLow, true);
+        if (!saved.await(15, TimeUnit.SECONDS)) {
+            fail("temperature alert measurement save timed out");
+        }
+        assertNull(error.get());
+        assertNotNull(id.get());
+        savedMeasurementId = id.get().longValue();
+        assertTrue(savedMeasurementId > 0L);
+
+        List<AlarmRecord> linked = queryAlarms(savedMeasurementId);
+        assertEquals(2, linked.size());
+        for (AlarmRecord row : linked) {
+            assertEquals(savedMeasurementId, row.getMeasurementId());
+            assertEquals(AlarmRecord.TYPE_TEMP_LOW, row.getAlarmType());
+        }
+
+        AppDatabase reopened = new AppDatabase(context);
+        try {
+            Measurement stored = new MeasurementDao(reopened).queryById(savedMeasurementId);
+            assertNotNull(stored);
+            assertFalse(stored.hasNibp());
+            assertEquals(abnormalLow, stored.getTemp1(), 0.001f);
+            assertEquals(abnormalLow, stored.getTemp2(), 0.001f);
+            assertTrue(stored.isTemp1Lead());
+            assertTrue(stored.isTemp2Lead());
         } finally {
             reopened.close();
         }

@@ -1,722 +1,684 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:background="@color/color_light_white">
+    android:background="@color/ui_background"
+    android:orientation="vertical"
+    tools:ignore="Overdraw">
 
-    <Button
-        android:id="@+id/btn_back"
-        android:layout_width="45dp"
-        android:layout_height="49dp"
-        android:textSize="8sp"
-        android:layout_alignParentRight="true"
-        android:text="back"
-        android:background="@drawable/back"
-        android:gravity="bottom|center_horizontal" />
-
-    <Button
-        android:id="@+id/btn_play"
-        android:layout_width="45dp"
-        android:layout_height="49dp"
-        android:textSize="8sp"
-        android:text="play"
-        android:layout_toLeftOf="@+id/btn_back"
-        android:background="@drawable/display"
-        android:gravity="bottom|center_horizontal" />
-
-    <Button
-        android:id="@+id/btn_start"
-        android:layout_width="45dp"
-        android:layout_height="49dp"
-        android:textSize="8sp"
-        android:text="start"
-        android:background="@drawable/wave"
-        android:gravity="bottom|center_horizontal"
-        android:layout_alignParentTop="true"
-        android:layout_toLeftOf="@+id/btn_play" />
-
-    <Button
-        android:id="@+id/btn_start_bt"
-        android:layout_width="45dp"
-        android:layout_height="48dp"
-        android:textSize="8sp"
-        android:text="bt"
-        android:layout_toLeftOf="@+id/btn_start"
-        android:background="@drawable/bt"
-        android:gravity="bottom|center_horizontal" />
-
-    <TextView
-        android:id="@+id/text_para_monitor_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:layout_marginTop="9dp"
-        android:layout_marginLeft="32dp"
-        android:layout_marginRight="8dp"
-        android:layout_toLeftOf="@+id/ll_main_entry_buttons"
-        android:ellipsize="end"
-        android:singleLine="true"
-        android:text="人体生理参数监测系统软件平台"
-        android:textSize="22sp" />
-
+    <!-- Top bar: same navy title bar as configuration/history pages. -->
     <LinearLayout
-        android:id="@+id/ll_main_entry_buttons"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:layout_toLeftOf="@+id/btn_start_bt"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@color/ui_navy"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="14dp">
+
+        <Button
+            android:id="@+id/btn_back"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:singleLine="true"
+            android:text="@string/main_back"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="16sp"
+            tools:ignore="ButtonStyle" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="@string/main_title"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btn_open_config"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="48dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minHeight="0dp"
             android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:singleLine="true"
             android:text="@string/ui_main_threshold_entry"
             android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
-            android:textSize="14sp" />
+            android:textColor="@color/ui_primary"
+            android:textSize="13sp"
+            tools:ignore="ButtonStyle" />
 
         <Button
             android:id="@+id/btn_open_history"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/ui_button_primary"
-            android:minHeight="48dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minHeight="0dp"
             android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:singleLine="true"
             android:text="@string/ui_main_history_entry"
             android:textAllCaps="false"
-            android:textColor="@color/ui_on_navy"
-            android:textSize="14sp" />
-
+            android:textColor="@color/ui_primary"
+            android:textSize="13sp"
+            tools:ignore="ButtonStyle" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id = "@+id/ll_text_info"
-        android:orientation="vertical"
-        android:layout_width="160dp"
-        android:layout_height="match_parent"
-        android:layout_below="@+id/btn_start_bt"
-        android:layout_alignParentRight="true">
-
-        <RelativeLayout
-            android:id="@+id/rl_ecg_text_info"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@color/color_black">
-
-            <TextView
-                android:id="@+id/text_heart_rate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="心率"
-                android:textColor="@color/color_green"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_hr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_heart_rate"
-                android:layout_marginLeft="10dp"
-                android:layout_marginTop="0dp"
-                android:text="--"
-                android:textColor="@color/color_green"
-                android:textSize="25sp" />
-
-            <TextView
-                android:id="@+id/text_heart"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:layout_marginLeft="10dp"
-                android:layout_marginTop="20dp"
-                android:layout_toRightOf="@+id/text_hr"
-                android:background="@drawable/heart" />
-
-            <TextView
-                android:id="@+id/text_ecg_lead"
-                android:layout_width="50dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="20dp"
-                android:layout_toRightOf="@+id/text_hr"
-                android:gravity="right"
-                android:text="导联状态"
-                android:textColor="@color/color_green"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_lead_ra"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_ecg_lead"
-                android:layout_marginLeft="20sp"
-                android:layout_toRightOf="@+id/text_heart"
-                android:text="RA"
-                android:textColor="@color/color_red"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/text_lead_la"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_ecg_lead"
-                android:layout_marginLeft="10dp"
-                android:layout_toRightOf="@+id/text_lead_ra"
-                android:text="LA"
-                android:textColor="@color/color_red"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/text_lead_ll"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignEnd="@+id/text_lead_ra"
-                android:layout_alignRight="@+id/text_lead_ra"
-                android:layout_below="@+id/text_lead_la"
-                android:text="LL"
-                android:textColor="@color/color_red"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/text_lead_v"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignRight="@+id/text_lead_la"
-                android:layout_below="@+id/text_lead_la"
-                android:text="V"
-                android:textColor="@color/color_red"
-                android:textSize="15sp" />
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:id="@+id/rl_temp_text_info"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="2"
-            android:background="@color/color_black">
-
-            <TextView
-                android:id="@+id/text_temp_unit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Temp   ℃"
-                android:textColor="@color/color_white"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_temp1_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_temp_unit"
-                android:layout_marginTop="12dp"
-                android:text="T1"
-                android:textColor="@color/color_white"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_t1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_temp_unit"
-                android:layout_marginLeft="4dp"
-                android:layout_toRightOf="@+id/text_temp1_label"
-                android:text="--"
-                android:textColor="@color/color_white"
-                android:textSize="30sp" />
-
-            <TextView
-                android:id="@+id/text_temp1_lead"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="15dp"
-                android:layout_marginTop="10dp"
-                android:layout_toRightOf="@+id/text_temp_unit"
-                android:text="T1脱落"
-                android:textColor="@color/color_red"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_temp2_lead"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="15dp"
-                android:layout_marginTop="10dp"
-                android:layout_toRightOf="@+id/text_temp1_lead"
-                android:text="T2脱落"
-                android:textColor="@color/color_red"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_temp2_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_temp_unit"
-                android:layout_marginLeft="80dp"
-                android:layout_marginTop="12dp"
-                android:text="T2"
-                android:textColor="@color/color_white"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_t2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_temp_unit"
-                android:layout_marginLeft="4dp"
-                android:layout_toRightOf="@+id/text_temp2_label"
-                android:text="--"
-                android:textColor="@color/color_white"
-                android:textSize="30sp" />
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:id="@+id/rl_spo2_text_info"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="2"
-            android:background="@color/color_black">
-
-            <TextView
-                android:id="@+id/text_spo2_unit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="SPO2     %"
-                android:textColor="@color/color_blue"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_spo2_data"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_spo2_unit"
-                android:gravity="right"
-                android:text="--"
-                android:textColor="@color/color_blue"
-                android:textSize="30sp" />
-
-            <TextView
-                android:id="@+id/text_pr_unit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="60dp"
-                android:layout_marginTop="10dp"
-                android:text="PR"
-                android:textColor="@color/color_blue"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_spo2_pr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignLeft="@+id/text_pr_unit"
-                android:layout_below="@+id/text_pr_unit"
-                android:text="--"
-                android:textColor="@color/color_blue"
-                android:textSize="25sp" />
-
-            <TextView
-                android:id="@+id/text_spo2_finger_sts_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="105dp"
-                android:layout_marginTop="10dp"
-                android:text="手指状态"
-                android:textColor="@color/color_blue"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/text_spo2_finger_sts"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignRight="@+id/text_spo2_finger_sts_label"
-                android:layout_below="@+id/text_spo2_finger_sts_label"
-                android:layout_marginTop="5dp"
-                android:text="OFF"
-                android:textColor="@color/color_red"
-                android:textSize="16sp" />
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:id="@+id/rl_nibp_text_info"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="2"
-            android:background="@color/color_black">
-
-            <TextView
-                android:id="@+id/text_nibp_unit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="NIBP      mmHg"
-                android:textColor="@color/color_purple"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_nibp_start"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="10dp"
-                android:layout_toRightOf="@+id/text_nibp_unit"
-                android:text="启动"
-                android:textColor="@color/color_purple"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_sys"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_nibp_unit"
-                android:layout_marginTop="6dp"
-                android:text="--"
-                android:textColor="@color/color_purple"
-                android:textSize="20sp" />
-
-            <TextView
-                android:id="@+id/text_nibp_slash"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_above="@+id/text_nibp_pr_label"
-                android:layout_marginLeft="45dp"
-                android:text="/"
-                android:textColor="@color/color_purple"
-                android:textSize="20sp" />
-
-            <TextView
-                android:id="@+id/text_cp_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_sys"
-                android:layout_marginLeft="75dp"
-                android:layout_marginTop="10dp"
-                android:text="袖带压"
-                android:textColor="@color/color_purple"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_map"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_nibp_unit"
-                android:layout_marginLeft="110dp"
-                android:layout_marginTop="5dp"
-                android:text="--"
-                android:textColor="@color/color_purple"
-                android:textSize="20sp" />
-
-            <TextView
-                android:id="@+id/text_nibp_pr_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_sys"
-                android:layout_marginTop="8dp"
-                android:text="PR"
-                android:textColor="@color/color_purple"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_dia"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_nibp_unit"
-                android:layout_marginLeft="18sp"
-                android:layout_marginTop="5sp"
-                android:layout_toRightOf="@+id/text_nibp_slash"
-                android:text="--"
-                android:textColor="@color/color_purple"
-                android:textSize="10pt" />
-
-            <TextView
-                android:id="@+id/text_cp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_sys"
-                android:layout_marginLeft="10dp"
-                android:layout_marginTop="3dp"
-                android:layout_toRightOf="@+id/text_cp_label"
-                android:text="--"
-                android:textColor="@color/color_purple"
-                android:textSize="20sp" />
-
-            <TextView
-                android:id="@+id/text_nibp_pr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_sys"
-                android:layout_marginLeft="10sp"
-                android:layout_marginTop="5sp"
-                android:layout_toRightOf="@+id/text_nibp_pr_label"
-                android:text="--"
-                android:textColor="@color/color_purple"
-                android:textSize="10pt" />
-
-            <Button
-                android:id="@+id/btn_nibp_start"
-                android:layout_width="30dp"
-                android:layout_height="25dp"
-                android:layout_marginLeft="14dp"
-                android:layout_toRightOf="@+id/text_nibp_start"
-                android:background="@drawable/nibp"
-                android:text=""
-                android:textColor="@color/color_purple" />
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:id="@+id/ll_resp_text_info"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@color/color_black">
-
-            <TextView
-                android:id="@+id/text_resp_unit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Resp         bpm"
-                android:textColor="@color/color_yellow"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/text_rr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/text_resp_unit"
-                android:text="--"
-                android:textColor="@color/color_yellow"
-                android:textSize="25sp" />
-        </RelativeLayout>
-    </LinearLayout>
-
-    <SurfaceView
-        android:id="@+id/sfv_wave"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/btn_start_bt"
-        android:layout_toLeftOf="@+id/ll_text_info" />
-
-    <LinearLayout
-        android:orientation="vertical"
+    <!-- A-module continuous alarm strip: shown only while an alarm message exists. -->
+    <TextView
+        android:id="@+id/a_text_alarm_banner"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@+id/btn_start_bt"
-        android:layout_toLeftOf="@+id/ll_text_info">
-
-        <LinearLayout
-            android:id="@+id/ll_ecg1_wave_info"
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_marginLeft="30dp"
-            android:layout_weight="0.1"
-            android:background="@color/color_black"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="ECG1"
-                android:textColor="@color/color_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="5dp"
-                android:text="I"
-                android:textColor="@color/color_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="5dp"
-                android:text="X1"
-                android:textColor="@color/color_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="5dp"
-                android:text="诊断"
-                android:textColor="@color/color_green" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/text_ecg_scale1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.2"
-            android:gravity="center_vertical"
-            android:textColor="@color/color_green"
-            android:textSize="15sp" />
-
-        <LinearLayout
-            android:id="@+id/ll_ecg2_wave_info"
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_marginLeft="30dp"
-            android:layout_weight="0.1"
-            android:background="@color/color_black"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="ECG2"
-                android:textColor="@color/color_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="5dp"
-                android:text="II"
-                android:textColor="@color/color_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="5dp"
-                android:text="X1"
-                android:textColor="@color/color_green" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/text_ecg_scale2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.2"
-            android:gravity="center_vertical"
-            android:textColor="@color/color_green"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/text_spo2_wave_info"
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_marginLeft="30dp"
-            android:layout_weight="0.1"
-            android:background="@color/color_black"
-            android:text="SPO2"
-            android:textColor="@color/color_blue" />
-
-        <TextView
-            android:id="@+id/text_spo2_scale"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.2"
-            android:background="@color/color_black" />
-
-        <TextView
-            android:id="@+id/text_resp_wave_info"
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_marginLeft="30dp"
-            android:layout_weight="0.1"
-            android:background="@color/color_black"
-            android:text="Resp "
-            android:textColor="@color/color_yellow" />
-
-        <TextView
-            android:id="@+id/text_resp_scale"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.2"
-            android:background="@color/color_black" />
-    </LinearLayout>
-
-    <!-- 分工A：实时判读（T1/T2/血压/脉搏分级）与连续异常/复测提醒的持续报警条。
-         位于原波形区空白处，不遮挡右侧生命体征面板，不改动 B 的入口/布局。 -->
-    <LinearLayout
-        android:id="@+id/a_judgement_panel"
-        android:layout_width="300dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentBottom="true"
-        android:layout_marginStart="196dp"
-        android:layout_marginBottom="18dp"
-        android:background="@drawable/bg_a_judgement_panel"
-        android:orientation="vertical"
-        android:paddingStart="14dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_a_alarm_banner"
+        android:gravity="center_vertical"
+        android:lineSpacingExtra="2dp"
+        android:paddingStart="12dp"
         android:paddingTop="8dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="9dp">
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/a_alarm_banner_text"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"
-            android:text="@string/a_panel_title"
-            android:textColor="@color/a_panel_title"
-            android:textSize="11sp" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
-        <TextView
-            android:id="@+id/a_text_t1_grade"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:text="@string/a_t1_waiting"
-            android:textColor="@color/a_grade_neutral"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/a_text_t2_grade"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:text="@string/a_t2_waiting"
-            android:textColor="@color/a_grade_neutral"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/a_text_bp_grade"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:text="@string/a_bp_waiting"
-            android:textColor="@color/a_grade_neutral"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/a_text_pr_grade"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:text="@string/a_pr_waiting"
-            android:textColor="@color/a_grade_neutral"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/a_text_alarm_banner"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_a_alarm_banner"
-            android:lineSpacingExtra="2dp"
-            android:paddingStart="10dp"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
             android:paddingTop="6dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="6dp"
-            android:textColor="@color/a_alarm_banner_text"
-            android:textSize="12sp"
-            android:visibility="gone" />
-    </LinearLayout>
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
 
-</RelativeLayout>
+            <!-- Three primary vital-sign cards. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="124dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="3.25">
+
+                <!-- Temperature card: T1/T2 value + lead state + own grade pill. -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_temp_title"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/main_unit_celsius"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@color/ui_border" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="37dp"
+                        android:layout_marginTop="2dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="24dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_t1_label"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/text_t1"
+                            android:layout_width="72dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="29sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginBottom="3dp"
+                            android:layout_gravity="bottom"
+                            android:text="@string/main_unit_celsius"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="12sp" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/text_temp1_lead"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp"
+                            android:singleLine="true"
+                            android:text="@string/temp_lead1_off"
+                            android:textColor="@color/ui_error"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/a_text_t1_grade"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="@string/a_t1_waiting"
+                            android:textColor="@color/a_grade_neutral"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="37dp"
+                        android:layout_marginTop="1dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="24dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_t2_label"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/text_t2"
+                            android:layout_width="72dp"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="29sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginBottom="3dp"
+                            android:layout_gravity="bottom"
+                            android:text="@string/main_unit_celsius"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="12sp" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/text_temp2_lead"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp"
+                            android:singleLine="true"
+                            android:text="@string/temp_lead2_off"
+                            android:textColor="@color/ui_error"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/a_text_t2_grade"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="@string/a_t2_waiting"
+                            android:textColor="@color/a_grade_neutral"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Blood-pressure card: SYS/DIA, MAP, cuff pressure and NIBP start/stop. -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1.25"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_bp_title"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/main_unit_mmhg"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/a_text_bp_grade"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="@string/a_bp_waiting"
+                            android:textColor="@color/a_grade_neutral"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="1dp"
+                        android:baselineAligned="false"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/text_sys"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:gravity="end"
+                            android:includeFontPadding="false"
+                            android:minWidth="68dp"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="32sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="3dp"
+                            android:layout_marginBottom="3dp"
+                            android:layout_marginEnd="3dp"
+                            android:text="@string/main_bp_separator"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="22sp" />
+
+                        <TextView
+                            android:id="@+id/text_dia"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:gravity="start"
+                            android:includeFontPadding="false"
+                            android:minWidth="60dp"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="32sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:layout_gravity="bottom"
+                            android:text="@string/main_unit_mmhg"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_map_label"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/text_map"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="3dp"
+                            android:fontFamily="monospace"
+                            android:gravity="end"
+                            android:includeFontPadding="false"
+                            android:minWidth="40dp"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:text="@string/main_unit_mmhg"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/nbp_cuff_pressure"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/text_cp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="3dp"
+                            android:fontFamily="monospace"
+                            android:gravity="end"
+                            android:includeFontPadding="false"
+                            android:minWidth="40dp"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <Button
+                            android:id="@+id/btn_nibp_start"
+                            android:layout_width="84dp"
+                            android:layout_height="30dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/ui_button_primary"
+                            android:minHeight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:singleLine="true"
+                            android:text="@string/main_nibp_start"
+                            android:textAllCaps="false"
+                            android:textColor="@color/ui_on_navy"
+                            android:textSize="12sp"
+                            tools:ignore="ButtonStyle" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Pulse card: NIBP pulse value + own grade pill. -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/ui_card"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/main_pulse_title"
+                            android:textColor="@color/ui_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="@string/main_unit_bpm"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/text_nibp_pr"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:minWidth="86dp"
+                            android:singleLine="true"
+                            android:text="@string/none_string"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="44sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginBottom="6dp"
+                            android:layout_gravity="bottom"
+                            android:text="@string/main_unit_bpm"
+                            android:textColor="@color/ui_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/a_text_pr_grade"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:text="@string/a_pr_waiting"
+                        android:textColor="@color/a_grade_neutral"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Persistent live waveform card: baseline + hint when empty, real samples otherwise. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="122dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/ui_card"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/main_wave_title"
+                        android:textColor="@color/ui_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/main_wave_caption"
+                        android:textColor="@color/ui_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <com.leyutek.nibpmonitor.widget.RealtimeWaveformView
+                    android:id="@+id/realtime_waveform_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="3dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/main_wave_content_desc" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/ui_border" />
+
+    <!-- Auxiliary action strip: connect device + start monitoring; back stays top-left. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="@color/ui_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <Button
+            android:id="@+id/btn_start_bt"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/ui_button_secondary"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:text="@string/main_connect_device"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_primary"
+            android:textSize="14sp"
+            tools:ignore="ButtonStyle" />
+
+        <Button
+            android:id="@+id/btn_start"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/ui_button_primary"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:text="@string/main_start_monitor"
+            android:textAllCaps="false"
+            android:textColor="@color/ui_on_navy"
+            android:textSize="14sp"
+            tools:ignore="ButtonStyle" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tv_main_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="@string/main_status_disconnected"
+            android:textColor="@color/ui_text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

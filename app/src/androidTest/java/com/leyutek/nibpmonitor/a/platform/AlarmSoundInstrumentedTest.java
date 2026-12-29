@@ -18,16 +18,19 @@ import static org.junit.Assert.assertTrue;
 public class AlarmSoundInstrumentedTest {
 
     @Test
-    public void bundledAlarmMp3LoopsUntilReleased() throws Exception {
+    public void bundledAlarmMp3PlaysExactlyTwiceThenStops() throws Exception {
         Context context = InstrumentationRegistry.getTargetContext();
         AlarmSoundPlayer player = new AlarmSoundPlayer(context);
         try {
             assertTrue("bundled alarm_sound.mp3 could not be created/started", player.play());
             Thread.sleep(200L);
             assertTrue("alarm sound should be playing", player.isPlaying());
-            // 素材约 3.7 s；越过一遍时长后仍在播放，证明已循环而不是只响一次。
-            Thread.sleep(4_500L);
-            assertTrue("alarm sound should still be looping after one clip length", player.isPlaying());
+            // 素材约 3.7 s：一遍结束后应自动开始第二遍。
+            Thread.sleep(4_000L);
+            assertTrue("alarm sound should still be playing its second pass", player.isPlaying());
+            // 两遍总时长约 7.4 s；再等 4 s 后应停止并释放，证明不是无限循环。
+            Thread.sleep(4_000L);
+            assertFalse("alarm sound should stop after two complete plays", player.isPlaying());
         } finally {
             player.release();
         }

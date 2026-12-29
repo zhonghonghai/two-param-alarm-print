@@ -18,7 +18,7 @@ import com.leyutek.nibpmonitor.resource.PermissionKind;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 分工 A：实时提醒（连续 N 次/复测提醒）的状态栏系统通知。
+ * 分工 A：实时异常报警的状态栏系统通知。
  * 权限经 C 的 PermissionHelper/PermissionKind.NOTIFICATION 判断，日志写 AppLogger。
  * 这里只负责通知展示，不是 B 的报警表落库；持久化由 ModuleAAlarmRecorder → insertSession 完成。
  */
@@ -37,7 +37,7 @@ public final class AlarmNotificationPublisher {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null || manager.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("体温/血压/脉搏阈值报警与复测提醒");
+        channel.setDescription("体温/血压/脉搏阈值异常报警");
         channel.enableVibration(false);
         manager.createNotificationChannel(channel);
     }

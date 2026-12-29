@@ -8,10 +8,10 @@ import com.leyutek.nibpmonitor.R;
 import com.leyutek.nibpmonitor.resource.AppLogger;
 
 /**
- * 分工 A：实时报警/复测提醒的本地提示音播放器。
+ * 分工 A：实时报警的本地提示音播放器。
  *
  * <p>音频来自用户提供的 {@code res/raw/alarm_sound.mp3}（未重新编码）。在报警提醒产生时
- * 循环播放，直到异常解除、配置重置或页面销毁时由调用方停止；不写入 alarm 表，也不修改
+ * 完整播放两遍后自动停止；新的报警会从头重新播放，配置重置或页面销毁时也会停止；不写入 alarm 表，也不修改
  * B 的持久化/报告链路。使用
  * {@link AudioAttributes#USAGE_ALARM}，遵循系统“闹钟”音量通道；播放失败只记录日志并返回
  * false，应用内弹窗与状态栏通知仍可独立降级工作。</p>
@@ -20,10 +20,12 @@ import com.leyutek.nibpmonitor.resource.AppLogger;
  */
 public final class AlarmSoundPlayer {
     private static final String TAG = "A-Alarm";
+    private static final int PLAY_COUNT = 2;
 
     private final Context appContext;
     private final AppLogger logger;
     private MediaPlayer player;
+    private int playsRemaining;
 
     public AlarmSoundPlayer(Context context) {
         if (context == null) throw new IllegalArgumentException("context == null");
@@ -33,8 +35,7 @@ public final class AlarmSoundPlayer {
     }
 
     /**
-     * 停止上一段提示音并开始循环播放当前提示音。同一批多条报警由调用方合并为一次调用；
-     * 复测提醒会调用本方法从头重播。
+     * 停止上一段提示音并从头播放当前提示音，共完整播放两遍。同一批多条报警由调用方合并为一次调用。
      *
      * @return true 表示 MediaPlayer 已成功创建并开始播放；false 表示解码/播放失败或资源不可用。
      */
@@ -53,12 +54,24 @@ public final class AlarmSoundPlayer {
                 return false;
             }
             final MediaPlayer started = next;
-            started.setLooping(true);
+            started.setLooping(false);
             started.setVolume(1.0f, 1.0f);
             started.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(MediaPlayer mediaPlayer) {
-                    releaseFinished(started);
+                    if (player != started) return;
+                    if (playsRemaining > 1) {
+                        playsRemaining--;
+                        try {
+                            started.seekTo(0);
+                            started.start();
+                        } catch (RuntimeException e) {
+                            logger.error(TAG, "报警提示音第二遍播放失败", e);
+                            releaseFinished(started);
+                        }
+                    } else {
+                        releaseFinished(started);
+                    }
                 }
             });
             started.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -70,12 +83,16 @@ public final class AlarmSoundPlayer {
                 }
             });
             player = started;
+            playsRemaining = PLAY_COUNT;
             started.start();
-            logger.info(TAG, "报警提示音开始循环播放（使用 USAGE_ALARM 通道）");
+            logger.info(TAG, "报警提示音开始播放，共 2 遍，播完自动停止（使用 USAGE_ALARM 通道）");
             return true;
         } catch (RuntimeException e) {
             if (next != null) {
-                if (player == next) player = null;
+                if (player == next) {
+                    player = null;
+                    playsRemaining = 0;
+                }
                 try {
                     next.release();
                 } catch (RuntimeException ignored) {
@@ -102,6 +119,7 @@ public final class AlarmSoundPlayer {
     public void release() {
         MediaPlayer current = player;
         player = null;
+        playsRemaining = 0;
         if (current == null) return;
         try {
             if (current.isPlaying()) current.stop();
@@ -116,7 +134,10 @@ public final class AlarmSoundPlayer {
     }
 
     private void releaseFinished(MediaPlayer finished) {
-        if (player == finished) player = null;
+        if (player == finished) {
+            player = null;
+            playsRemaining = 0;
+        }
         try {
             finished.release();
         } catch (RuntimeException ignored) {
