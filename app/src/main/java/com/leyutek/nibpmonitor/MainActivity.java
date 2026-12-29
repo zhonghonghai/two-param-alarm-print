@@ -15,7 +15,11 @@ import android.os.SystemClock;
 import android.support.v4.content.ContextCompat;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -134,6 +138,8 @@ public class MainActivity extends Activity {
     private TextView mNIBPDiaPresText;
     private TextView mNIBPMapPresText;
     private Button mNIBPStartButton;
+    private View mBpSysDiaRow;
+    private View mBpCuffRow;
 
     private BluetoothService mChatService;
     private BluetoothAdapter mBluetoothAdapter;
@@ -267,6 +273,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        configureMainPageForScreenHeight();
 
         mStartButton = (Button) findViewById(R.id.btn_start);
         mStartBluetoothButton = (Button) findViewById(R.id.btn_start_bt);
@@ -287,6 +294,8 @@ public class MainActivity extends Activity {
         mNIBPDiaPresText = findViewById(R.id.text_dia);
         mNIBPCPText = findViewById( R.id.text_cp);
         mNIBPPRText = findViewById(R.id.text_nibp_pr);
+        mBpSysDiaRow = findViewById(R.id.layout_bp_sys_dia_row);
+        mBpCuffRow = findViewById(R.id.layout_bp_cuff_row);
         mT1GradeTextView = findViewById(R.id.a_text_t1_grade);
         mT2GradeTextView = findViewById(R.id.a_text_t2_grade);
         mBpGradeTextView = findViewById(R.id.a_text_bp_grade);
@@ -402,6 +411,7 @@ public class MainActivity extends Activity {
                 mNIBPMapPresText.setText("--");
                 mNIBPDiaPresText.setText("--");
                 mNIBPCPText.setText("--");
+                mNIBPCPText.setTextColor(color(R.color.ui_text_secondary));
                 clearNibpGradeForNewMeasurement();
 
                 //标志位为开始测量
@@ -432,6 +442,7 @@ public class MainActivity extends Activity {
                         mNIBPRun = true;
                     }
                     mNIBPStartMeas = true;
+                    showBloodPressureCuffDisplay();
                     mNIBPStartButton.setText(R.string.main_nibp_stop);
                     updateMonitorUiState();
                 } else {
@@ -442,6 +453,10 @@ public class MainActivity extends Activity {
                     // A manually stopped measurement has no completed result to persist.
                     mMeasurementRecorder.cancelSession();
                     mRealtimeWaveformView.endNibpMeasurement();
+                    resetCuffPressureAfterMeasurement();
+                    showBloodPressureSysDiaDisplay();
+                    applyGradePill(mBpGradeTextView, getString(R.string.a_bp_waiting), null);
+                    applyGradePill(mPrGradeTextView, getString(R.string.a_pr_waiting), null);
                     mNIBPStartButton.setText(R.string.main_nibp_start);
                     updateMonitorUiState();
                 }
@@ -491,6 +506,7 @@ public class MainActivity extends Activity {
                         // 袖带压与脉搏只在测量窗口内实时显示/进入波形，空闲保持 "--"。
                         boolean nibpUiActive = mNIBPStartMeas || mNIBPEndSts;
                         if (nibpUiActive) {
+                            mNIBPCPText.setTextColor(color(R.color.ui_text_primary));
                             mNIBPCPText.setText(String.valueOf(mNIBPCuffPres));
                             long waveTimeMs = SystemClock.elapsedRealtime();
                             mRealtimeWaveformView.addCuffSample(waveTimeMs, mNIBPCuffPres);
@@ -516,7 +532,8 @@ public class MainActivity extends Activity {
                                     mNIBPSysPres, mNIBPDiaPres, mNIBPMapPres,
                                     mNIBPPulseRate, true));
                             mRealtimeWaveformView.endNibpMeasurement();
-                            mNIBPCPText.setText("--");
+                            resetCuffPressureAfterMeasurement();
+                            showBloodPressureSysDiaDisplay();
                             mNIBPStartButton.setText(R.string.main_nibp_start);
                             updateMonitorUiState();
                         }
@@ -755,9 +772,11 @@ public class MainActivity extends Activity {
         if (reading == null || mAppConfig == null) {
             return;
         }
+        showBloodPressureSysDiaDisplay();
         Optional<DerivedMetrics> derived = AuxiliaryCalculator.deriveBloodPressureMetrics(
                 reading.systolicMmHg, reading.diastolicMmHg);
         if (!reading.complete || !derived.isPresent()) {
+            resetCuffPressureAfterMeasurement();
             mNIBPSysPresText.setText("--");
             mNIBPDiaPresText.setText("--");
             mNIBPMapPresText.setText("--");
@@ -800,6 +819,25 @@ public class MainActivity extends Activity {
             applyGradePill(mPrGradeTextView,
                     getString(R.string.a_format_pr, getString(R.string.a_no_valid_reading)), null);
         }
+    }
+
+    /** Card display only: completed/idle values return to SYS/DIA, live cuff uses its own row. */
+    private void showBloodPressureSysDiaDisplay() {
+        if (mBpSysDiaRow != null) mBpSysDiaRow.setVisibility(View.VISIBLE);
+        if (mBpCuffRow != null) mBpCuffRow.setVisibility(View.GONE);
+    }
+
+    /** Card display only: while NIBP is running the large slot shows live cuff pressure. */
+    private void showBloodPressureCuffDisplay() {
+        if (mBpSysDiaRow != null) mBpSysDiaRow.setVisibility(View.GONE);
+        if (mBpCuffRow != null) mBpCuffRow.setVisibility(View.VISIBLE);
+    }
+
+    /** UI reset after completion/cancel/failure; does not change measurement or alarm flow. */
+    private void resetCuffPressureAfterMeasurement() {
+        mNIBPCuffPres = 0;
+        mNIBPCPText.setText("0");
+        mNIBPCPText.setTextColor(color(R.color.ui_text_secondary));
     }
 
     /** 启动一轮新的血压显示时清空上一轮判读色标与缓存；不结束尚在持续的报警周期。 */
@@ -862,6 +900,40 @@ public class MainActivity extends Activity {
         view.setText(text);
         view.setTextColor(colorFor(level));
         view.setPadding(dp(8), dp(2), dp(8), dp(3));
+    }
+
+    /**
+     * Tall/tablet windows keep the root LinearLayout fixed: the waveform card is
+     * a direct weighted child and fills the remaining height. Short landscape
+     * windows put the whole page in an outer ScrollView and freeze the waveform
+     * at its 220dp minimum so cards and bottom actions remain reachable.
+     */
+    private void configureMainPageForScreenHeight() {
+        if (getResources().getConfiguration().screenHeightDp >= 520) return;
+        View root = findViewById(R.id.main_root);
+        View waveCard = findViewById(R.id.main_wave_card);
+        if (root == null || waveCard == null || !(root.getParent() instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup.LayoutParams params = waveCard.getLayoutParams();
+        if (params instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams waveParams = (LinearLayout.LayoutParams) params;
+            waveParams.height = dp(220);
+            waveParams.weight = 0f;
+            waveCard.setLayoutParams(waveParams);
+        }
+        ViewGroup parent = (ViewGroup) root.getParent();
+        int index = parent.indexOfChild(root);
+        parent.removeView(root);
+        ScrollView pageScroll = new ScrollView(this);
+        pageScroll.setFillViewport(false);
+        pageScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        pageScroll.setBackgroundColor(ContextCompat.getColor(this, R.color.ui_background));
+        pageScroll.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        pageScroll.addView(root, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        parent.addView(pageScroll, index);
     }
 
     private int dp(int value) {

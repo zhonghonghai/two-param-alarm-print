@@ -67,6 +67,8 @@ public class HistoryListActivity extends Activity {
     private DayReviewData currentData;
     private int loadGeneration;
     private int totalRecordCount = -1;
+    private boolean deleteInProgress;
+    private AlertDialog pendingDeleteDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,6 +117,16 @@ public class HistoryListActivity extends Activity {
                 }
             }
         });
+        listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view,
+                                           int position, long id) {
+                HistoryAdapter.Row row = adapter.getItem(position);
+                if (row.type != HistoryAdapter.TYPE_RECORD) return false;
+                confirmDeleteMeasurement(row.measurement);
+                return true;
+            }
+        });
         stateView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (currentData == null) loadData();
@@ -160,6 +172,76 @@ public class HistoryListActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putLong(STATE_START_DAY, filterStartDay);
         outState.putLong(STATE_END_DAY, filterEndDay);
+    }
+
+    /** Long-press a TYPE_RECORD row only; day headers are never deletable. */
+    private void confirmDeleteMeasurement(final Measurement measurement) {
+        if (deleteInProgress) {
+            Toast.makeText(this, R.string.history_delete_in_progress,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (pendingDeleteDialog != null && pendingDeleteDialog.isShowing()) return;
+        String message = getString(R.string.history_delete_message,
+                DateRanges.formatDateTime(measurement.getMeasuredAt()));
+        pendingDeleteDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.history_delete_title)
+                .setMessage(message)
+                .setNegativeButton(R.string.history_delete_cancel, null)
+                .setPositiveButton(R.string.history_delete_confirm,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                performDeleteMeasurement(measurement.getId());
+                            }
+                        })
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface dialog) {
+                        pendingDeleteDialog = null;
+                    }
+                })
+                .create();
+        pendingDeleteDialog.show();
+    }
+
+    private void performDeleteMeasurement(final long measurementId) {
+        if (deleteInProgress) return;
+        deleteInProgress = true;
+        repository.deleteMeasurement(measurementId,
+                new HealthRepository.Callback<Integer>() {
+                    @Override
+                    public void onSuccess(Integer changedRows) {
+                        deleteInProgress = false;
+                        if (isFinishing()) return;
+                        if (changedRows != null && changedRows > 0) {
+                            logger.info("History", "measurement " + measurementId
+                                    + " deleted; alarms/waveforms removed by cascade");
+                            Toast.makeText(HistoryListActivity.this,
+                                    R.string.history_delete_success,
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            logger.warn("History", "measurement " + measurementId
+                                    + " was already absent when deleting");
+                            Toast.makeText(HistoryListActivity.this,
+                                    R.string.history_delete_already_gone,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                        // Keep filterStartDay/filterEndDay untouched: reload same range.
+                        loadData();
+                    }
+
+                    @Override
+                    public void onError(Throwable error) {
+                        deleteInProgress = false;
+                        logger.error("History", "delete measurement " + measurementId
+                                + " failed", error);
+                        if (isFinishing()) return;
+                        Toast.makeText(HistoryListActivity.this,
+                                getString(R.string.history_delete_failed, describe(error)),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void confirmGenerateMockRecords() {
@@ -264,6 +346,11 @@ public class HistoryListActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingDeleteDialog != null && pendingDeleteDialog.isShowing()) {
+            pendingDeleteDialog.dismiss();
+        }
+        pendingDeleteDialog = null;
+        deleteInProgress = false;
         generatorExecutor.shutdownNow();
         mainHandler.removeCallbacksAndMessages(null);
         super.onDestroy();

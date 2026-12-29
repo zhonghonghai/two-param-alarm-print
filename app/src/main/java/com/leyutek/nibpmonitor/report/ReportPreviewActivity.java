@@ -11,7 +11,11 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.ScaleGestureDetector;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -31,8 +35,10 @@ import java.io.IOException;
  * On-device PDF preview: the generated report PDF is opened with PdfRenderer
  * and each requested page is rendered to a Bitmap. Page buttons switch pages,
  * zoom re-renders the vector PDF at the requested scale (inside two scroll
- * views), export copies to a unique final PDF, and Print streams that PDF via
- * PrintManager + PrintDocumentAdapter.
+ * views). Pinch gestures scale a temporary preview around their focal point
+ * and commit to a fresh vector render when the gesture ends; single-finger
+ * scrolling and toolbar buttons remain unchanged. Export copies to a unique
+ * final PDF, and Print streams that PDF via PrintManager + PrintDocumentAdapter.
  */
 public class ReportPreviewActivity extends Activity {
     private static final String EXTRA_DAY_START = "day_start_millis";
@@ -60,6 +66,29 @@ public class ReportPreviewActivity extends Activity {
     private int pageIndex;
     private float zoom = 1f;
     private boolean simulated;
+
+    /** Pinch state: a lightweight preview transform followed by one vector re-render. */
+    private ScaleGestureDetector scaleDetector;
+    private boolean previewGestureStarted;
+    private boolean pinchCaptureActive;
+    private boolean pinchScalingActive;
+    private float pinchRenderedZoom = 1f;
+    private float pinchLogicalZoom = 1f;
+    private int pinchRenderedWidth;
+    private int pinchRenderedHeight;
+    private float pinchAnchorFractionX = 0.5f;
+    private float pinchAnchorFractionY = 0.5f;
+    private float pinchFocusViewportX;
+    private float pinchFocusViewportY;
+    private int pinchImageTopContent;
+
+    /** Scroll offset to apply after the resized preview/final bitmap has been laid out. */
+    private boolean pendingScrollApply;
+    private int pendingScrollImageWidth;
+    private int pendingScrollImageHeight;
+    private int pendingScrollX;
+    private int pendingScrollY;
+    private ViewTreeObserver.OnPreDrawListener pendingScrollListener;
 
     private ScrollView verticalScroll;
     private HorizontalScrollView horizontalScroll;
@@ -131,6 +160,13 @@ public class ReportPreviewActivity extends Activity {
         zoomInButton = (Button) findViewById(R.id.btn_preview_zoom_in);
         exportButton = (Button) findViewById(R.id.btn_preview_export);
         printButton = (Button) findViewById(R.id.btn_preview_print);
+        // The page bounds are managed explicitly at each zoom/preview step, so
+        // a preview scale can stretch the existing bitmap without re-decoding PDF.
+        pageImage.setAdjustViewBounds(false);
+        pageImage.setScaleType(ImageView.ScaleType.FIT_XY);
+        scaleDetector = new ScaleGestureDetector(this, new PreviewScaleListener());
+        scaleDetector.setQuickScaleEnabled(false);
+        scaleDetector.setStylusScaleEnabled(false);
     }
 
     private void bindActions() {
@@ -160,6 +196,178 @@ public class ReportPreviewActivity extends Activity {
         printButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { printPdf(); }
         });
+    }
+
+    /**
+     * Feeds pinch events to ScaleGestureDetector before the child scroll views
+     * see them. A stream that starts inside the preview is captured as soon as
+     * a second pointer arrives: children get ACTION_CANCEL and the rest of the
+     * multi-touch stream is consumed here. Pure single-finger streams are
+     * forwarded unchanged, so scrolling and toolbar clicks keep their behavior.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (scaleDetector == null || !isPreviewGestureReady()) {
+            return super.dispatchTouchEvent(ev);
+        }
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            previewGestureStarted = isInsidePreview(ev.getX(), ev.getY());
+            pinchCaptureActive = false;
+        }
+        if (!previewGestureStarted) {
+            return super.dispatchTouchEvent(ev);
+        }
+        if (!pinchCaptureActive && ev.getPointerCount() >= 2) {
+            pinchCaptureActive = true;
+            // Belt and braces: stop parents intercepting, then cancel the
+            // existing single-finger scroll stream of the child scroll views.
+            verticalScroll.requestDisallowInterceptTouchEvent(true);
+            horizontalScroll.requestDisallowInterceptTouchEvent(true);
+            cancelChildTouchStream(ev);
+        }
+        feedScaleDetector(ev);
+        if (action == MotionEvent.ACTION_CANCEL) {
+            finishPinchScalingIfNeeded();
+        }
+        if (pinchCaptureActive) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                finishPinchCapture();
+            }
+            return true;
+        }
+        boolean handled = super.dispatchTouchEvent(ev);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            previewGestureStarted = false;
+        }
+        return handled;
+    }
+
+    private boolean isPreviewGestureReady() {
+        return !loading && pdfRenderer != null && pageBitmap != null
+                && !pageBitmap.isRecycled() && verticalScroll != null
+                && verticalScroll.getVisibility() == View.VISIBLE
+                && pageImage.getWidth() > 0 && pageImage.getHeight() > 0;
+    }
+
+    private boolean isInsidePreview(float windowX, float windowY) {
+        int[] location = new int[2];
+        verticalScroll.getLocationInWindow(location);
+        return windowX >= location[0] && windowX < location[0] + verticalScroll.getWidth()
+                && windowY >= location[1] && windowY < location[1] + verticalScroll.getHeight();
+    }
+
+    /** Convert window event coordinates to verticalScroll-local coordinates for focal math. */
+    private void feedScaleDetector(MotionEvent ev) {
+        int[] location = new int[2];
+        verticalScroll.getLocationInWindow(location);
+        MotionEvent localEvent = MotionEvent.obtain(ev);
+        localEvent.offsetLocation(-location[0], -location[1]);
+        scaleDetector.onTouchEvent(localEvent);
+        localEvent.recycle();
+    }
+
+    /** Cancels the already-running single-finger scroll when pinch capture starts. */
+    private void cancelChildTouchStream(MotionEvent ev) {
+        MotionEvent cancel = MotionEvent.obtain(ev);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+    }
+
+    private void finishPinchCapture() {
+        // Defensive: normally onScaleEnd already committed the final zoom.
+        if (pinchScalingActive) finishPinchScalingIfNeeded();
+        pinchCaptureActive = false;
+        previewGestureStarted = false;
+        if (verticalScroll != null) verticalScroll.requestDisallowInterceptTouchEvent(false);
+        if (horizontalScroll != null) horizontalScroll.requestDisallowInterceptTouchEvent(false);
+    }
+
+    private final class PreviewScaleListener
+            extends ScaleGestureDetector.SimpleOnScaleGestureListener {
+        @Override
+        public boolean onScaleBegin(ScaleGestureDetector detector) {
+            if (!isPreviewGestureReady() || pageBitmap == null) return false;
+            pinchScalingActive = true;
+            pinchRenderedZoom = zoom;
+            pinchLogicalZoom = zoom;
+            pinchRenderedWidth = pageImage.getWidth();
+            pinchRenderedHeight = pageImage.getHeight();
+            if (pinchRenderedWidth <= 0 || pinchRenderedHeight <= 0) {
+                pinchScalingActive = false;
+                return false;
+            }
+            pinchImageTopContent = horizontalScroll.getTop() + pageImage.getTop();
+            pinchFocusViewportX = detector.getFocusX() - horizontalScroll.getLeft();
+            pinchFocusViewportY = detector.getFocusY();
+            float imageLocalX = horizontalScroll.getScrollX()
+                    + pinchFocusViewportX - pageImage.getLeft();
+            float imageLocalY = verticalScroll.getScrollY()
+                    + pinchFocusViewportY - pinchImageTopContent;
+            pinchAnchorFractionX = imageLocalX >= 0f && imageLocalX <= pinchRenderedWidth
+                    ? imageLocalX / pinchRenderedWidth : 0.5f;
+            pinchAnchorFractionY = imageLocalY >= 0f && imageLocalY <= pinchRenderedHeight
+                    ? imageLocalY / pinchRenderedHeight : 0.5f;
+            return true;
+        }
+
+        @Override
+        public boolean onScale(ScaleGestureDetector detector) {
+            if (!pinchScalingActive || pdfRenderer == null || pageBitmap == null) return false;
+            float targetZoom = clampZoom(pinchLogicalZoom * detector.getScaleFactor());
+            if (Math.abs(targetZoom - pinchLogicalZoom) < 0.00001f) return true;
+            pinchLogicalZoom = targetZoom;
+            zoom = targetZoom;
+            float previewScale = targetZoom / pinchRenderedZoom;
+            int width = Math.max(1, Math.round(pinchRenderedWidth * previewScale));
+            int height = Math.max(1, Math.round(pinchRenderedHeight * previewScale));
+            applyPreviewSize(width, height);
+            updateControls();
+            return true;
+        }
+
+        @Override
+        public void onScaleEnd(ScaleGestureDetector detector) {
+            finishPinchScalingIfNeeded();
+        }
+    }
+
+    private static float clampZoom(float value) {
+        return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+    }
+
+    /** Resizes the existing bitmap view (no new bitmap) around the pinch focal point. */
+    private void applyPreviewSize(int newWidth, int newHeight) {
+        int maxX = Math.max(0, newWidth - horizontalScroll.getWidth());
+        int targetX = Math.round(pinchAnchorFractionX * newWidth
+                + pageImage.getLeft() - pinchFocusViewportX);
+        targetX = Math.max(0, Math.min(maxX, targetX));
+        int maxY = Math.max(0, pinchImageTopContent + newHeight
+                + verticalScroll.getPaddingBottom() - verticalScroll.getHeight());
+        int targetY = Math.round(pinchImageTopContent
+                + pinchAnchorFractionY * newHeight - pinchFocusViewportY);
+        targetY = Math.max(0, Math.min(maxY, targetY));
+        ViewGroup.LayoutParams params = pageImage.getLayoutParams();
+        if (params.width != newWidth || params.height != newHeight) {
+            params.width = newWidth;
+            params.height = newHeight;
+            pageImage.setLayoutParams(params);
+        }
+        scheduleScrollAfterLayout(newWidth, newHeight, targetX, targetY);
+    }
+
+    /**
+     * Re-renders once the pinch ends. While fingers are moving only the view
+     * bounds change; the final crisp bitmap comes from PdfRenderer at this
+     * exact zoom, and the old bitmap is recycled in renderCurrentPage().
+     */
+    private void finishPinchScalingIfNeeded() {
+        if (!pinchScalingActive) return;
+        pinchScalingActive = false;
+        if (pdfRenderer != null && pageBitmap != null) {
+            renderCurrentPage(true);
+        }
     }
 
     private void loadPreview() {
@@ -244,6 +452,10 @@ public class ReportPreviewActivity extends Activity {
     }
 
     private void renderCurrentPage() {
+        renderCurrentPage(false);
+    }
+
+    private void renderCurrentPage(boolean preservePinchFocus) {
         if (pdfRenderer == null || pageCount <= 0) return;
         PdfRenderer.Page page = null;
         Exception failure = null;
@@ -258,9 +470,27 @@ public class ReportPreviewActivity extends Activity {
             Bitmap old = pageBitmap;
             pageBitmap = bitmap;
             pageImage.setImageBitmap(bitmap);
+            ViewGroup.LayoutParams params = pageImage.getLayoutParams();
+            params.width = bitmapWidth;
+            params.height = bitmapHeight;
+            pageImage.setLayoutParams(params);
             if (old != null && !old.isRecycled()) old.recycle();
-            verticalScroll.scrollTo(0, 0);
-            horizontalScroll.scrollTo(0, 0);
+            if (preservePinchFocus) {
+                int maxX = Math.max(0, bitmapWidth - horizontalScroll.getWidth());
+                int targetX = Math.round(pinchAnchorFractionX * bitmapWidth
+                        + pageImage.getLeft() - pinchFocusViewportX);
+                targetX = Math.max(0, Math.min(maxX, targetX));
+                int maxY = Math.max(0, pinchImageTopContent + bitmapHeight
+                        + verticalScroll.getPaddingBottom() - verticalScroll.getHeight());
+                int targetY = Math.round(pinchImageTopContent
+                        + pinchAnchorFractionY * bitmapHeight - pinchFocusViewportY);
+                targetY = Math.max(0, Math.min(maxY, targetY));
+                scheduleScrollAfterLayout(bitmapWidth, bitmapHeight, targetX, targetY);
+            } else {
+                cancelPendingScrollAfterLayout();
+                verticalScroll.scrollTo(0, 0);
+                horizontalScroll.scrollTo(0, 0);
+            }
             updateControls();
         } catch (Exception error) {
             failure = error;
@@ -285,9 +515,58 @@ public class ReportPreviewActivity extends Activity {
         }
     }
 
+    /**
+     * Applies a focal scroll offset on the first pre-draw after the page view
+     * has been measured at the requested width/height. ScrollTo before layout
+     * would be clamped by the old bounds, causing the focal point to jump.
+     */
+    private void scheduleScrollAfterLayout(final int imageWidth, final int imageHeight,
+                                           int scrollX, int scrollY) {
+        pendingScrollImageWidth = imageWidth;
+        pendingScrollImageHeight = imageHeight;
+        pendingScrollX = scrollX;
+        pendingScrollY = scrollY;
+        pendingScrollApply = true;
+        if (pendingScrollListener != null) return;
+        pendingScrollListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!pendingScrollApply) {
+                    removePendingScrollListener();
+                    return true;
+                }
+                if (pageImage.getWidth() != pendingScrollImageWidth
+                        || pageImage.getHeight() != pendingScrollImageHeight) {
+                    return true;
+                }
+                horizontalScroll.scrollTo(pendingScrollX, 0);
+                verticalScroll.scrollTo(0, pendingScrollY);
+                pendingScrollApply = false;
+                removePendingScrollListener();
+                return true;
+            }
+        };
+        pageImage.getViewTreeObserver().addOnPreDrawListener(pendingScrollListener);
+    }
+
+    private void removePendingScrollListener() {
+        if (pendingScrollListener == null) return;
+        ViewTreeObserver observer = pageImage.getViewTreeObserver();
+        if (observer.isAlive()) {
+            observer.removeOnPreDrawListener(pendingScrollListener);
+        }
+        pendingScrollListener = null;
+    }
+
+    private void cancelPendingScrollAfterLayout() {
+        pendingScrollApply = false;
+        removePendingScrollListener();
+    }
+
     private void goToPage(int target) {
         if (pdfRenderer == null || target < 0 || target >= pageCount || target == pageIndex) return;
         pageIndex = target;
+        zoom = 1f;
         renderCurrentPage();
     }
 
@@ -401,6 +680,10 @@ public class ReportPreviewActivity extends Activity {
     }
 
     private void closeDocument() {
+        cancelPendingScrollAfterLayout();
+        pinchCaptureActive = false;
+        pinchScalingActive = false;
+        previewGestureStarted = false;
         if (pageBitmap != null) {
             pageImage.setImageDrawable(null);
             if (!pageBitmap.isRecycled()) pageBitmap.recycle();

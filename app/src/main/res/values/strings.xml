@@ -33,7 +33,7 @@
     <string name="ui_config_011">高限 °C</string>
     <string name="ui_config_012">体温高限，摄氏度</string>
     <string name="ui_config_013">血压分级阈值</string>
-    <string name="ui_config_014">每级填起算值，单位 mmHg；1 级 &amp;lt; 2 级 &amp;lt; 3 级</string>
+    <string name="ui_config_014">每级填起算值，单位 mmHg；1级&lt;2级&lt;3级</string>
     <string name="ui_config_015">分级</string>
     <string name="ui_config_016">收缩压</string>
     <string name="ui_config_017">舒张压</string>
@@ -136,11 +136,13 @@
     <string name="main_t2_label">T2</string>
     <string name="main_map_label">MAP</string>
     <string name="main_bp_separator">/</string>
+    <string name="main_bp_cuff_measuring">袖带加压中…</string>
     <string name="main_wave_title">实时波形</string>
     <string name="main_wave_caption">真实采样 · 最近 60 秒</string>
     <string name="main_wave_content_desc">体温、袖带压和脉搏实时波形</string>
     <string name="main_wave_temp_lane">体温 ℃</string>
     <string name="main_wave_vital_lane">袖带压 / 脉搏</string>
+    <string name="main_wave_axis_now">现在</string>
     <string name="main_wave_disconnected">未连接设备 · 等待数据</string>
     <string name="main_wave_connected_idle">设备已连接 · 点击开始监测</string>
     <string name="main_wave_waiting">等待有效数据…</string>
@@ -155,4 +157,12 @@
     <string name="main_status_nibp_measuring">血压测量中</string>
     <string name="main_nibp_start">开始测量</string>
     <string name="main_nibp_stop">停止测量</string>
+    <string name="history_delete_title">删除这条测量记录？</string>
+    <string name="history_delete_message">将删除 %1$s 的测量记录。\n\n删除后该条测量及其关联的报警、波形记录将一并删除且不可恢复。</string>
+    <string name="history_delete_confirm">删除</string>
+    <string name="history_delete_cancel">取消</string>
+    <string name="history_delete_in_progress">正在删除，请稍候…</string>
+    <string name="history_delete_success">记录已删除</string>
+    <string name="history_delete_already_gone">记录已不存在，列表已刷新</string>
+    <string name="history_delete_failed">删除失败：%1$s</string>
 </resources>
